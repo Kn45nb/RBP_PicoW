@@ -1,71 +1,103 @@
-// Information
+// Thông tin
 //==============================================================================
-// File         : main.c
-// Target       : Raspberry Pi Pico W (RP2040)
-// IDE tools    : Arm GNU Toolchain 15.3.rel2, Ninja 1.13.2, CMake 4.5.1
+// Tệp          : main.c
+// Bo mạch      : Raspberry Pi Pico W (RP2040)
+// Công cụ      : Arm GNU Toolchain 15.3.rel2, Ninja 1.13.2, CMake 4.5.1
 // SDK          : Pico SDK (pico-sdk-master)
-// Author       : @Kn45nb
-// Description  : Show digit 1 and digit 2 on two independent I2C OLEDs.
+// Tác giả      : @Kn45nb
+// Mô tả        : Core 0 chọn tác vụ và gửi lệnh cho core 1 qua hàng đợi.
 //==============================================================================
 
 
-//Include Lib
+// Thư viện
 //==============================================================================
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include "pico/stdlib.h"
-#include "ssd1308.h"
-#include "hardware/i2c.h"
+#include "pico/multicore.h"
+#include "pico/util/queue.h"
+#include "task1.h"
 //==============================================================================
 
 
-/// Defines
+// Định nghĩa
 //==============================================================================
-#define OLED_I2C_BAUD_HZ        100000u  // I2C bus rate [Hz]
-
-#define OLED_1_I2C              i2c0
-#define OLED_1_SDA_GPIO         4u
-#define OLED_1_SCL_GPIO         5u
-#define OLED_1_ADDRESS          0x3Cu    // 7-bit I2C address
-
-#define OLED_2_I2C              i2c1
-#define OLED_2_SDA_GPIO         6u
-#define OLED_2_SCL_GPIO         7u
-#define OLED_2_ADDRESS          0x3Cu    // 7-bit I2C address
-
-#define OLED_POWER_WAIT_MS      100u     // Power-up settling time [ms]
+#define CORE1_QUEUE_DEPTH       4u  // Số lệnh có thể chờ trong hàng đợi.
 //==============================================================================
 
 
-// Variables
+// Kiểu dữ liệu
 //==============================================================================
-static volatile bool oled_1_ok;
-static volatile bool oled_2_ok;
-//==============================================================================
+// Chữ ký chung của các tác vụ mà core 0 có thể giao cho core 1.
+typedef void (*core1_task_fn)(uint8_t arg_1, uint8_t arg_2);
 
-
-// Functions
-//==============================================================================
-static void oled_bus_init(i2c_inst_t *bus, uint sda_gpio, uint scl_gpio)
+typedef struct
 {
-    i2c_init(bus, OLED_I2C_BAUD_HZ);
-    gpio_set_function(sda_gpio, GPIO_FUNC_I2C);
-    gpio_set_function(scl_gpio, GPIO_FUNC_I2C);
+    core1_task_fn run;    // Hàm do core 0 chọn.
+    uint8_t       arg_1;  // Tham số thứ nhất.
+    uint8_t       arg_2;  // Tham số thứ hai.
+} core1_job_t;
+//==============================================================================
+
+
+// Biến
+//==============================================================================
+static queue_t core1_queue;
+//==============================================================================
+
+
+// Hàm
+//==============================================================================
+// Core 0 gửi hàm và tham số. Hàng đợi sao chép lệnh trước khi hàm trả về.
+// true nghĩa là đã xếp lệnh. false nghĩa là thiếu hàm hoặc hàng đợi đã đầy.
+static bool core1_submit(core1_task_fn run, uint8_t arg_1, uint8_t arg_2)
+{
+    if (run == NULL)
+    {
+        return false;
+    }
+
+    const core1_job_t job = {
+        .run   = run,
+        .arg_1 = arg_1,
+        .arg_2 = arg_2,
+    };
+
+    return queue_try_add(&core1_queue, &job);
+}
+
+// Core 1 chờ lệnh và chạy từng hàm theo thứ tự đã nhận.
+static void core1_entry(void)
+{
+    for (;;)
+    {
+        core1_job_t job;
+
+        queue_remove_blocking(&core1_queue, &job);
+        job.run(job.arg_1, job.arg_2);
+    }
 }
 
 int main(void)
 {
-    const ssd1308_t oled_1 = { .bus = OLED_1_I2C, .address = OLED_1_ADDRESS };
-    const ssd1308_t oled_2 = { .bus = OLED_2_I2C, .address = OLED_2_ADDRESS };
+    // Tạo hàng đợi trước khi cho core 1 bắt đầu sử dụng.
+    if (!queue_init(&core1_queue, sizeof(core1_job_t), CORE1_QUEUE_DEPTH))
+    {
+        panic("Could not initialize the core 1 queue");
+    }
 
-    oled_bus_init(oled_1.bus, OLED_1_SDA_GPIO, OLED_1_SCL_GPIO);
-    oled_bus_init(oled_2.bus, OLED_2_SDA_GPIO, OLED_2_SCL_GPIO);
-    sleep_ms(OLED_POWER_WAIT_MS);
+    multicore_launch_core1(core1_entry);
 
-    oled_1_ok = ssd1308_init(&oled_1) && ssd1308_show_digit(&oled_1, 1u);
-    oled_2_ok = ssd1308_init(&oled_2) && ssd1308_show_digit(&oled_2, 2u);
+    // Core 0 chọn Task1 và giao hiển thị số 1 trên OLED 1, số 2 trên OLED 2.
+    if (!core1_submit(task1, 1u, 2u))
+    {
+        panic("Could not submit the startup OLED job");
+    }
 
     for (;;)
     {
+        // Đặt logic chọn tác vụ và gửi các lệnh tiếp theo của core 0 tại đây.
         sleep_ms(1000u);
     }
 }
