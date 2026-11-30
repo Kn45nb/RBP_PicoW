@@ -1,25 +1,22 @@
-/*==============================================================================
- * Information
- * File         : main.c
- * Target       : Raspberry Pi Pico W (RP2040)
- * IDE tools    : Arm GNU Toolchain 15.3.rel2, Ninja 1.13.2, CMake 4.5.1
- * SDK          : Pico SDK (pico-sdk-master)
- * Author       : @Kn45nb
- * Description  : Show digit 1 and digit 2 on two independent I2C OLEDs.
- *============================================================================*/
+// Information
+//==============================================================================
+// File         : main.c
+// Target       : Raspberry Pi Pico W (RP2040)
+// IDE tools    : Arm GNU Toolchain 15.3.rel2, Ninja 1.13.2, CMake 4.5.1
+// SDK          : Pico SDK (pico-sdk-master)
+// Author       : @Kn45nb
+// Description  : Show digit 1 and digit 2 on two independent I2C OLEDs.
+//==============================================================================
 
-/*------------------------------ Include Lib ---------------------------------*/
-/* Base */
+
+//Include Lib
+//==============================================================================
 #include <stdbool.h>
-
-/* SDK Pico */
 #include "pico/stdlib.h"
-
-/* Project libs */
 #include "ssd1308.h"
-
-/* Peripherals */
 #include "hardware/i2c.h"
+//==============================================================================
+
 
 /*-------------------------------- Defines -----------------------------------*/
 #define OLED_I2C_BAUD_HZ        100000u  /* I2C bus rate [Hz] */
