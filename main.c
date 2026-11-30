@@ -18,26 +18,33 @@
 //==============================================================================
 
 
-/*-------------------------------- Defines -----------------------------------*/
-#define OLED_I2C_BAUD_HZ        100000u  /* I2C bus rate [Hz] */
+/// Defines
+//==============================================================================
+#define OLED_I2C_BAUD_HZ        100000u  // I2C bus rate [Hz]
 
 #define OLED_1_I2C              i2c0
 #define OLED_1_SDA_GPIO         4u
 #define OLED_1_SCL_GPIO         5u
-#define OLED_1_ADDRESS          0x3Cu     /* 7-bit I2C address */
+#define OLED_1_ADDRESS          0x3Cu    // 7-bit I2C address
 
 #define OLED_2_I2C              i2c1
 #define OLED_2_SDA_GPIO         6u
 #define OLED_2_SCL_GPIO         7u
-#define OLED_2_ADDRESS          0x3Cu     /* 7-bit I2C address */
+#define OLED_2_ADDRESS          0x3Cu    // 7-bit I2C address
 
-#define OLED_POWER_WAIT_MS      100u    /* Power-up settling time [ms] */
+#define OLED_POWER_WAIT_MS      100u     // Power-up settling time [ms]
+//==============================================================================
 
-/*------------------------------- Variables ----------------------------------*/
+
+// Variables
+//==============================================================================
 static volatile bool oled_1_ok;
 static volatile bool oled_2_ok;
+//==============================================================================
 
-/*------------------------------- Functions ----------------------------------*/
+
+// Functions
+//==============================================================================
 static void oled_bus_init(i2c_inst_t *bus, uint sda_gpio, uint scl_gpio)
 {
     i2c_init(bus, OLED_I2C_BAUD_HZ);
@@ -57,7 +64,9 @@ int main(void)
     oled_1_ok = ssd1308_init(&oled_1) && ssd1308_show_digit(&oled_1, 1u);
     oled_2_ok = ssd1308_init(&oled_2) && ssd1308_show_digit(&oled_2, 2u);
 
-    for (;;) {
+    for (;;)
+    {
         sleep_ms(1000u);
     }
 }
+//==============================================================================
