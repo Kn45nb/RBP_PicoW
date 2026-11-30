@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0" || exit /b 1
 set "PATH=%CD%\.tool\cmake 4.5.1\bin;%CD%\.tool\ninja v1.13.2;%CD%\.tool\arm-gnu 15.3.rel2\bin;%CD%\.tool\python;%PATH%"
 
-cmake -S . -B build-offline -G Ninja -DPICO_BOARD=pico_w -DPICO_NO_PICOTOOL=ON -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+cmake -S . -B build-offline -G Ninja -DPICO_BOARD=pico_w -DPICO_NO_PICOTOOL=ON -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 if errorlevel 1 exit /b 1
 
 cmake --build build-offline --target main
