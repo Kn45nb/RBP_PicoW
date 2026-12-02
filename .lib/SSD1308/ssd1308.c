@@ -5,24 +5,27 @@
 // Công cụ      : Arm GNU Toolchain 15.3.rel2, Ninja 1.13.2, CMake 4.5.1
 // SDK          : Pico SDK (pico-sdk-master)
 // Tác giả      : @Kn45nb
-// Mô tả        : Khởi tạo SSD1308, dựng ảnh và truyền qua I²C bằng DMA.
+// Mô tả        : Khởi tạo SSD1308 và truyền ảnh qua I²C bằng DMA.
 //==============================================================================
 
 
 // Thư viện
 //==============================================================================
 #include <stddef.h>
+#include <string.h>
+
 #include "pico/time.h"
-#include "ssd1308.h"
 #include "hardware/dma.h"
+
+#include "ssd1308.h"
 //==============================================================================
 
 
 // Định nghĩa
 //==============================================================================
-#define OLED_WIDTH              128u    // Chiều ngang [pixel].
-#define OLED_HEIGHT             64u     // Chiều dọc [pixel].
-#define OLED_PAGE_HEIGHT        8u      // Số hàng pixel trong một trang.
+#define OLED_WIDTH              SSD1308_WIDTH
+#define OLED_HEIGHT             SSD1308_HEIGHT
+#define OLED_PAGE_HEIGHT        SSD1308_PAGE_HEIGHT
 #define OLED_PAGE_COUNT         (OLED_HEIGHT / OLED_PAGE_HEIGHT)
 #define OLED_COMMAND_CONTROL    0x00u   // Byte điều khiển cho gói lệnh.
 #define OLED_DATA_CONTROL       0x40u   // Byte điều khiển cho gói dữ liệu ảnh.
@@ -31,7 +34,7 @@
 #define DIGIT_COUNT             10u
 #define DIGIT_WIDTH             5u
 #define DIGIT_HEIGHT            7u
-#define DIGIT_SCALE             8u     // Hệ số phóng theo cả hai chiều.
+#define DIGIT_SCALE             8u
 #define DIGIT_LEFT              ((OLED_WIDTH - DIGIT_WIDTH * DIGIT_SCALE) / 2u)
 #define DIGIT_TOP               ((OLED_HEIGHT - DIGIT_HEIGHT * DIGIT_SCALE) / 2u)
 //==============================================================================
@@ -61,7 +64,7 @@ static bool oled_write(const ssd1308_t *display,
                        const uint8_t *packet,
                        size_t length)
 {
-    // Dùng phần tử 16 bit để chứa byte dữ liệu và bit STOP của bộ I²C.
+    // Mỗi phần tử 16 bit chứa byte dữ liệu và bit STOP của bộ I²C.
     uint16_t commands[1u + OLED_WIDTH];
 
     if (length == 0u || length > sizeof commands / sizeof commands[0])
@@ -73,14 +76,14 @@ static bool oled_write(const ssd1308_t *display,
     {
         commands[index] = packet[index];
     }
-    // Gắn STOP vào phần tử cuối để kết thúc giao dịch sau byte cuối cùng.
+
     commands[length - 1u] |= I2C_IC_DATA_CMD_STOP_BITS;
 
     i2c_hw_t *const hw = i2c_get_hw(display->bus);
     const unsigned int channel = (unsigned int)display->dma_channel;
     const absolute_time_t deadline = make_timeout_time_us(OLED_I2C_TIMEOUT_US);
 
-    // Chờ bộ I²C tắt hẳn trước khi đặt địa chỉ thiết bị đích.
+    // Chờ bộ I²C tắt trước khi thay địa chỉ thiết bị đích.
     hw->enable = 0u;
     while ((hw->enable_status & I2C_IC_ENABLE_STATUS_IC_EN_BITS) != 0u)
     {
@@ -92,14 +95,11 @@ static bool oled_write(const ssd1308_t *display,
     }
 
     hw->tar = display->address;
-
-    // Đọc các thanh ghi CLR để xóa cờ còn sót trước giao dịch mới.
     (void)hw->clr_tx_abrt;
     (void)hw->clr_stop_det;
     hw->enable = I2C_IC_ENABLE_ENABLE_BITS;
 
-    // DMA đọc tuần tự từ mảng và ghi vào cùng thanh ghi DATA_CMD.
-    // Tín hiệu DREQ của I²C điều tiết nhịp ghi vào FIFO phát.
+    // DMA đọc tuần tự từ mảng và ghi vào thanh ghi DATA_CMD theo nhịp DREQ.
     dma_channel_config config = dma_channel_get_default_config(channel);
     channel_config_set_transfer_data_size(&config, DMA_SIZE_16);
     channel_config_set_read_increment(&config, true);
@@ -116,7 +116,7 @@ static bool oled_write(const ssd1308_t *display,
         if ((status & I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS) != 0u ||
             time_reached(deadline))
         {
-            // Dừng DMA trước khi thoát hàm vì vùng đệm commands là biến cục bộ.
+            // Dừng DMA trước khi thoát vì commands là vùng đệm cục bộ.
             dma_channel_abort(channel);
             (void)hw->clr_tx_abrt;
             (void)hw->clr_stop_det;
@@ -124,8 +124,7 @@ static bool oled_write(const ssd1308_t *display,
             return false;
         }
 
-        // DMA có thể ghi xong FIFO khi I²C vẫn đang phát dữ liệu.
-        // Chỉ báo thành công khi DMA đã rảnh và bộ I²C đã thấy STOP.
+        // Chờ cả DMA ghi xong FIFO và bộ I²C phát điều kiện STOP.
         if ((status & I2C_IC_RAW_INTR_STAT_STOP_DET_BITS) != 0u &&
             !dma_channel_is_busy(channel))
         {
@@ -173,14 +172,12 @@ bool ssd1308_show_digit(const ssd1308_t *display, uint8_t digit)
 
     for (unsigned int page = 0; page < OLED_PAGE_COUNT; ++page)
     {
-        // Một trang gồm 8 hàng pixel. Bắt đầu ghi từ cột 0.
         const uint8_t set_page[] = {
             OLED_COMMAND_CONTROL,
             (uint8_t)(0xB0u + page),
             0x00,                // Bốn bit thấp của địa chỉ cột.
             0x10,                // Bốn bit cao của địa chỉ cột.
         };
-        // Byte đầu là byte điều khiển. Các byte ảnh ban đầu bằng 0.
         uint8_t data[1u + OLED_WIDTH] = { OLED_DATA_CONTROL };
 
         for (unsigned int column = 0; column < DIGIT_WIDTH; ++column)
@@ -194,7 +191,6 @@ bool ssd1308_show_digit(const ssd1308_t *display, uint8_t digit)
 
                 if (y >= DIGIT_TOP && y < DIGIT_TOP + DIGIT_HEIGHT * DIGIT_SCALE)
                 {
-                    // Quy tọa độ dọc trên màn hình về hàng của font gốc.
                     const unsigned int row = (y - DIGIT_TOP) / DIGIT_SCALE;
 
                     if ((glyph_column & (1u << row)) != 0u)
@@ -212,7 +208,6 @@ bool ssd1308_show_digit(const ssd1308_t *display, uint8_t digit)
             }
         }
 
-        // Đặt địa chỉ trang trước, sau đó ghi đủ 128 byte ảnh của trang.
         if (!oled_write(display, set_page, sizeof set_page) ||
             !oled_write(display, data, sizeof data))
         {
@@ -220,7 +215,41 @@ bool ssd1308_show_digit(const ssd1308_t *display, uint8_t digit)
         }
     }
 
-    // Bật màn hình sau khi cả 8 trang đã được ghi thành công.
+    return oled_write(display, display_on, sizeof display_on);
+}
+
+bool ssd1308_show_frame(const ssd1308_t *display,
+                        const uint8_t *frame,
+                        size_t frame_size)
+{
+    static const uint8_t display_on[] = { OLED_COMMAND_CONTROL, 0xAF };
+
+    if (frame == NULL || frame_size != SSD1308_FRAME_BYTES)
+    {
+        return false;
+    }
+
+    uint8_t data[1u + OLED_WIDTH] = { OLED_DATA_CONTROL };
+
+    for (unsigned int page = 0; page < OLED_PAGE_COUNT; ++page)
+    {
+        const uint8_t set_page[] = {
+            OLED_COMMAND_CONTROL,
+            (uint8_t)(0xB0u + page),
+            0x00u,               // Bốn bit thấp của địa chỉ cột.
+            0x10u,               // Bốn bit cao của địa chỉ cột.
+        };
+
+        // Byte đầu điều khiển gói dữ liệu. Phần còn lại là ảnh của một trang.
+        memcpy(data + 1u, frame + page * OLED_WIDTH, OLED_WIDTH);
+
+        if (!oled_write(display, set_page, sizeof set_page) ||
+            !oled_write(display, data, sizeof data))
+        {
+            return false;
+        }
+    }
+
     return oled_write(display, display_on, sizeof display_on);
 }
 //==============================================================================

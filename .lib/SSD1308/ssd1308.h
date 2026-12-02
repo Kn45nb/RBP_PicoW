@@ -12,8 +12,19 @@
 // Thư viện
 //==============================================================================
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+
 #include "hardware/i2c.h"
+//==============================================================================
+
+
+// Định nghĩa
+//==============================================================================
+#define SSD1308_WIDTH           128u
+#define SSD1308_HEIGHT          64u
+#define SSD1308_PAGE_HEIGHT     8u
+#define SSD1308_FRAME_BYTES     (SSD1308_WIDTH * (SSD1308_HEIGHT / SSD1308_PAGE_HEIGHT))
 //==============================================================================
 
 
@@ -30,11 +41,16 @@ typedef struct
 
 // Hàm
 //==============================================================================
-// Cấu hình các thông số của OLED và giữ màn hình tắt trong lúc chuẩn bị ảnh.
+// Cấu hình OLED và giữ màn hình tắt trong lúc chuẩn bị ảnh.
 bool ssd1308_init(const ssd1308_t *display);
 
-// Ghi chữ số 0–9 vào giữa màn hình. Bật màn hình sau khi ghi xong cả khung.
+// Ghi chữ số từ 0 đến 9 vào giữa màn hình và bật màn hình.
 bool ssd1308_show_digit(const ssd1308_t *display, uint8_t digit);
+
+// Ghi toàn bộ ảnh theo thứ tự trang SSD1308 và bật màn hình khi ghi xong.
+bool ssd1308_show_frame(const ssd1308_t *display,
+                        const uint8_t *frame,
+                        size_t frame_size);
 //==============================================================================
 
 #endif
