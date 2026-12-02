@@ -2,103 +2,209 @@
 //==============================================================================
 // Tệp          : main.c
 // Bo mạch      : Raspberry Pi Pico W (RP2040)
-// Công cụ      : Arm GNU Toolchain 15.3.rel2, Ninja 1.13.2, CMake 4.5.1
-// SDK          : Pico SDK (pico-sdk-master)
 // Tác giả      : @Kn45nb
-// Mô tả        : Core 0 chọn tác vụ và gửi lệnh cho core 1 qua hàng đợi.
+// Mô tả        : Đọc nút nhấn trên core 0 và điều phối tác vụ trên core 1.
 //==============================================================================
 
-
-// Thư viện
-//==============================================================================
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
-#include "pico/stdlib.h"
-#include "pico/multicore.h"
-#include "pico/util/queue.h"
-#include "task1.h"
-//==============================================================================
+#include <string.h>
 
+#include "hardware/gpio.h"
+#include "pico/critical_section.h"
+#include "pico/multicore.h"
+#include "pico/stdlib.h"
+#include "pico/util/queue.h"
+
+#include "task1.h"
 
 // Định nghĩa
 //==============================================================================
-#define CORE1_QUEUE_DEPTH       4u  // Số lệnh có thể chờ trong hàng đợi.
+#define BUTTON_A_GPIO         10u
+#define BUTTON_B_GPIO         11u
+#define BUTTON_C_GPIO         12u
+#define BUTTON_LOCKOUT_US     1000000u  // Mỗi nút bỏ qua lần nhấn lặp trong 1 s.
+#define BUTTON_POLL_MS        5u        // Chu kỳ đọc nút [ms].
+#define TASK_TEXT_BYTES       128u
+#define CORE1_QUEUE_DEPTH     1u
 //==============================================================================
-
-
-// Kiểu dữ liệu
-//==============================================================================
-// Chữ ký chung của các tác vụ mà core 0 có thể giao cho core 1.
-typedef void (*core1_task_fn)(uint8_t arg_1, uint8_t arg_2);
 
 typedef struct
 {
-    core1_task_fn run;    // Hàm do core 0 chọn.
-    uint8_t       arg_1;  // Tham số thứ nhất.
-    uint8_t       arg_2;  // Tham số thứ hai.
-} core1_job_t;
-//==============================================================================
+    unsigned int gpio;
+    bool         was_pressed;
+    uint64_t     accept_after_us;
+} button_t;
 
-
-// Biến
-//==============================================================================
-static queue_t core1_queue;
-//==============================================================================
-
-
-// Hàm
-//==============================================================================
-// Core 0 gửi hàm và tham số. Hàng đợi sao chép lệnh trước khi hàm trả về.
-// true nghĩa là đã xếp lệnh. false nghĩa là thiếu hàm hoặc hàng đợi đã đầy.
-static bool core1_submit(core1_task_fn run, uint8_t arg_1, uint8_t arg_2)
+typedef struct
 {
-    if (run == NULL)
+    int  task;
+    char text[TASK_TEXT_BYTES];
+} core1_job_t;
+
+typedef bool (*core1_task_fn)(const char *text, bool (*cancel_requested)(void));
+
+typedef enum
+{
+    CORE1_IDLE,
+    CORE1_ACTIVE,
+    CORE1_STOP_REQUESTED,
+} core1_state_t;
+
+static queue_t core1_queue;
+static critical_section_t core1_state_lock;
+static core1_state_t core1_state = CORE1_IDLE;
+static bool core1_launched;  // Chỉ core 0 đọc và ghi.
+
+static void button_init(unsigned int gpio)
+{
+    gpio_init(gpio);
+    gpio_set_dir(gpio, GPIO_IN);
+    gpio_pull_up(gpio);
+}
+
+static bool button_take_press(button_t *button, uint64_t now_us)
+{
+    const bool pressed = !gpio_get(button->gpio);
+    const bool new_press = pressed && !button->was_pressed;
+    button->was_pressed = pressed;
+
+    if (!new_press || now_us < button->accept_after_us)
     {
         return false;
     }
 
-    const core1_job_t job = {
-        .run   = run,
-        .arg_1 = arg_1,
-        .arg_2 = arg_2,
-    };
-
-    return queue_try_add(&core1_queue, &job);
+    button->accept_after_us = now_us + BUTTON_LOCKOUT_US;
+    return true;
 }
 
-// Core 1 chờ lệnh và chạy từng hàm theo thứ tự đã nhận.
+static bool core1_cancel_requested(void)
+{
+    critical_section_enter_blocking(&core1_state_lock);
+    const bool requested = core1_state == CORE1_STOP_REQUESTED;
+    critical_section_exit(&core1_state_lock);
+    return requested;
+}
+
+static void core1_mark_idle(void)
+{
+    critical_section_enter_blocking(&core1_state_lock);
+    core1_state = CORE1_IDLE;
+    critical_section_exit(&core1_state_lock);
+}
+
+static void core1_stop_task(void)
+{
+    critical_section_enter_blocking(&core1_state_lock);
+    if (core1_state == CORE1_ACTIVE)
+    {
+        core1_state = CORE1_STOP_REQUESTED;
+    }
+    critical_section_exit(&core1_state_lock);
+}
+
+static core1_task_fn core1_select_task(int task)
+{
+    switch (task)
+    {
+        case 1:
+            return task1;
+
+        default:
+            return NULL;
+    }
+}
+
 static void core1_entry(void)
 {
     for (;;)
     {
         core1_job_t job;
-
         queue_remove_blocking(&core1_queue, &job);
-        job.run(job.arg_1, job.arg_2);
+
+        const core1_task_fn run = core1_select_task(job.task);
+        if (run != NULL)
+        {
+            while (!core1_cancel_requested())
+            {
+                // true: một lượt đã xong và có thể tiếp tục lượt kế tiếp.
+                if (!run(job.text, core1_cancel_requested))
+                {
+                    break;
+                }
+            }
+        }
+
+        core1_mark_idle();
     }
+}
+
+static bool core1_start_task(int task, const char text[TASK_TEXT_BYTES])
+{
+    critical_section_enter_blocking(&core1_state_lock);
+    if (core1_state != CORE1_IDLE)
+    {
+        critical_section_exit(&core1_state_lock);
+        return false;
+    }
+    core1_state = CORE1_ACTIVE;
+    critical_section_exit(&core1_state_lock);
+
+    if (!core1_launched)
+    {
+        multicore_launch_core1(core1_entry);
+        core1_launched = true;
+    }
+
+    core1_job_t job = { .task = task };
+    memcpy(job.text, text, sizeof job.text);
+    job.text[sizeof job.text - 1u] = '\0';
+
+    if (!queue_try_add(&core1_queue, &job))
+    {
+        core1_mark_idle();
+        return false;
+    }
+
+    return true;
 }
 
 int main(void)
 {
-    // Tạo hàng đợi trước khi cho core 1 bắt đầu sử dụng.
+    const int task = 1;
+    static const char task_text[TASK_TEXT_BYTES] = "RBP PICOW";
+
+    button_t button_a = { .gpio = BUTTON_A_GPIO };
+    button_t button_b = { .gpio = BUTTON_B_GPIO };
+    button_t button_c = { .gpio = BUTTON_C_GPIO };
+
+    button_init(button_a.gpio);
+    button_init(button_b.gpio);
+    button_init(button_c.gpio);
+
+    critical_section_init(&core1_state_lock);
     if (!queue_init(&core1_queue, sizeof(core1_job_t), CORE1_QUEUE_DEPTH))
     {
         panic("Could not initialize the core 1 queue");
     }
 
-    multicore_launch_core1(core1_entry);
-
-    // Core 0 chọn Task1 và giao hiển thị số 1 trên OLED 1, số 2 trên OLED 2.
-    if (!core1_submit(task1, 1u, 2u))
-    {
-        panic("Could not submit the startup OLED job");
-    }
-
     for (;;)
     {
-        // Đặt logic chọn tác vụ và gửi các lệnh tiếp theo của core 0 tại đây.
-        sleep_ms(1000u);
+        const uint64_t now_us = time_us_64();
+        const bool a_pressed = button_take_press(&button_a, now_us);
+        const bool b_pressed = button_take_press(&button_b, now_us);
+        (void)button_take_press(&button_c, now_us);  // Chưa gán chức năng C.
+
+        // Ưu tiên dừng nếu A và B xuất hiện trong cùng một vòng đọc.
+        if (b_pressed)
+        {
+            core1_stop_task();
+        }
+        else if (a_pressed)
+        {
+            (void)core1_start_task(task, task_text);
+        }
+
+        sleep_ms(BUTTON_POLL_MS);
     }
 }
-//==============================================================================
