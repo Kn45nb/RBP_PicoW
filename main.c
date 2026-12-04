@@ -13,6 +13,7 @@
 //==============================================================================
 // Base
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -20,10 +21,11 @@
 #include "pico/critical_section.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
-#include "pico/util/queue.h"
+#include "pico/sem.h"
 
 // Project libs
 #include "task1.h"
+#include "task2.h"
 
 // Ngoại vi
 #include "hardware/gpio.h"
@@ -38,7 +40,8 @@
 #define BUTTON_LOCKOUT_US     1000000u  // Khoảng khóa riêng của mỗi nút [µs].
 #define BUTTON_POLL_MS        5u        // Chu kỳ đọc nút [ms].
 #define TASK_TEXT_BYTES       128u
-#define CORE1_QUEUE_DEPTH     1u
+#define CORE1_MAX_TASKS       2u
+#define CORE1_CYCLE_PAUSE_MS  1u
 //==============================================================================
 
 
@@ -51,36 +54,32 @@ typedef struct
     uint64_t     accept_after_us;
 } button_t;
 
-typedef struct
-{
-    int  task;
-    char text[TASK_TEXT_BYTES];
-} core1_job_t;
-
 typedef bool (*core1_task_fn)(const char *text, bool (*cancel_requested)(void));
 
-typedef enum
+typedef struct
 {
-    CORE1_IDLE,
-    CORE1_ACTIVE,
-    CORE1_STOP_REQUESTED,
-} core1_state_t;
+    core1_task_fn run;
+    char text[TASK_TEXT_BYTES];
+} core1_job_t;
 //==============================================================================
 
 
 // Var
 //==============================================================================
-static int   task                        = 1;            // Mã tác vụ gửi khi nhấn A.
-static char  task_text[TASK_TEXT_BYTES]  = "RBP PICOW";  // Chuỗi gửi kèm [128 byte].
-//==============================================================================
+// Trạng thái các nút do Core 0 quản lý.
+static button_t button_a = { .gpio = BUTTON_A_GPIO };
+static button_t button_b = { .gpio = BUTTON_B_GPIO };
+static button_t button_c = { .gpio = BUTTON_C_GPIO };
 
+static char task_text[TASK_TEXT_BYTES] = "RBP PICOW";  // Dữ liệu gửi kèm task.
 
 // Trạng thái Core 1
-//==============================================================================
-static queue_t             core1_queue;
-static critical_section_t  core1_state_lock;
-static core1_state_t       core1_state      = CORE1_IDLE;
-static bool                core1_launched;  // Chỉ core 0 đọc và ghi.
+static critical_section_t core1_schedule_lock;
+static semaphore_t core1_work_ready;
+static core1_job_t core1_jobs[CORE1_MAX_TASKS];
+static size_t core1_job_count;
+static uint32_t core1_stop_generation;
+static uint32_t core1_cycle_generation;  // Chỉ Core 1 đọc và ghi.
 //==============================================================================
 
 
@@ -110,41 +109,72 @@ static bool button_take_press(button_t *button, uint64_t now_us)
 
 static bool core1_cancel_requested(void)
 {
-    critical_section_enter_blocking(&core1_state_lock);
-    const bool requested = core1_state == CORE1_STOP_REQUESTED;
-    critical_section_exit(&core1_state_lock);
+    critical_section_enter_blocking(&core1_schedule_lock);
+    const bool requested = core1_cycle_generation != core1_stop_generation;
+    critical_section_exit(&core1_schedule_lock);
 
     return requested;
 }
 
-static void core1_mark_idle(void)
+static void core1_stop_all_tasks(void)
 {
-    critical_section_enter_blocking(&core1_state_lock);
-    core1_state = CORE1_IDLE;
-    critical_section_exit(&core1_state_lock);
+    critical_section_enter_blocking(&core1_schedule_lock);
+    core1_job_count = 0u;
+    // Hủy cả chu kỳ cũ dù Core 0 đã nhận lệnh mới sau nút C.
+    ++core1_stop_generation;
+    critical_section_exit(&core1_schedule_lock);
 }
 
-static void core1_stop_task(void)
+static void core1_remove_finished_task(core1_task_fn run)
 {
-    critical_section_enter_blocking(&core1_state_lock);
-
-    if (core1_state == CORE1_ACTIVE)
+    critical_section_enter_blocking(&core1_schedule_lock);
+    if (core1_cycle_generation == core1_stop_generation)
     {
-        core1_state = CORE1_STOP_REQUESTED;
+        for (size_t index = 0; index < core1_job_count; ++index)
+        {
+            if (core1_jobs[index].run == run)
+            {
+                --core1_job_count;
+                if (index < core1_job_count)
+                {
+                    core1_jobs[index] = core1_jobs[index + 1u];
+                }
+                break;
+            }
+        }
     }
-
-    critical_section_exit(&core1_state_lock);
+    critical_section_exit(&core1_schedule_lock);
 }
 
-static core1_task_fn core1_select_task(int task_id)
+static void core1_start_tasks(bool start_task1, bool start_task2)
 {
-    switch (task_id)
-    {
-        case 1:
-            return task1;
+    const core1_task_fn requested[CORE1_MAX_TASKS] = {
+        start_task1 ? task1 : NULL,
+        start_task2 ? task2 : NULL,
+    };
+    bool added = false;
 
-        default:
-            return NULL;
+    critical_section_enter_blocking(&core1_schedule_lock);
+    for (size_t index = 0; index < CORE1_MAX_TASKS; ++index)
+    {
+        const core1_task_fn run = requested[index];
+        if (run == NULL || core1_job_count == CORE1_MAX_TASKS ||
+            (core1_job_count == 1u && core1_jobs[0].run == run))
+        {
+            continue;
+        }
+
+        core1_job_t *const job = &core1_jobs[core1_job_count++];
+        job->run = run;
+        memcpy(job->text, task_text, sizeof job->text);
+        job->text[sizeof job->text - 1u] = '\0';
+        added = true;
+    }
+    critical_section_exit(&core1_schedule_lock);
+
+    if (added)
+    {
+        (void)sem_release(&core1_work_ready);
     }
 }
 
@@ -152,79 +182,47 @@ static void core1_entry(void)
 {
     for (;;)
     {
-        core1_job_t job;
-        queue_remove_blocking(&core1_queue, &job);
+        // Chốt danh sách đầu chu kỳ. Lệnh mới được chạy từ chu kỳ kế.
+        core1_job_t cycle[CORE1_MAX_TASKS];
+        critical_section_enter_blocking(&core1_schedule_lock);
+        const size_t count = core1_job_count;
+        core1_cycle_generation = core1_stop_generation;
+        memcpy(cycle, core1_jobs, count * sizeof cycle[0]);
+        critical_section_exit(&core1_schedule_lock);
 
-        const core1_task_fn run = core1_select_task(job.task);
-
-        if (run != NULL)
+        if (count == 0u)
         {
-            while (!core1_cancel_requested())
-            {
-                // true cho phép chạy lượt tiếp theo. false kết thúc tác vụ.
-                if (!run(job.text, core1_cancel_requested))
-                {
-                    break;
-                }
-            }
+            sem_acquire_blocking(&core1_work_ready);
+            continue;
         }
 
-        core1_mark_idle();
+        for (size_t index = 0; index < count; ++index)
+        {
+            if (core1_cancel_requested())
+            {
+                break;
+            }
+            const core1_job_t *const job = &cycle[index];
+            if (!job->run(job->text, core1_cancel_requested))
+            {
+                core1_remove_finished_task(job->run);
+            }
+        }
+        sleep_ms(CORE1_CYCLE_PAUSE_MS);
     }
-}
-
-static bool core1_start_task(int task_id, const char text[TASK_TEXT_BYTES])
-{
-    critical_section_enter_blocking(&core1_state_lock);
-
-    if (core1_state != CORE1_IDLE)
-    {
-        critical_section_exit(&core1_state_lock);
-        return false;
-    }
-
-    core1_state = CORE1_ACTIVE;
-    critical_section_exit(&core1_state_lock);
-
-    if (!core1_launched)
-    {
-        multicore_launch_core1(core1_entry);
-        core1_launched = true;
-    }
-
-    core1_job_t job = { .task = task_id };
-
-    memcpy(job.text, text, sizeof job.text);
-    job.text[sizeof job.text - 1u] = '\0';
-
-    if (!queue_try_add(&core1_queue, &job))
-    {
-        core1_mark_idle();
-        return false;
-    }
-
-    return true;
 }
 
 int main(void)
 {
-    // Khai báo trạng thái riêng cho từng nút.
-    button_t button_a = { .gpio = BUTTON_A_GPIO };
-    button_t button_b = { .gpio = BUTTON_B_GPIO };
-    button_t button_c = { .gpio = BUTTON_C_GPIO };
-
     // Khởi tạo GPIO và điện trở kéo lên nội.
     button_init(button_a.gpio);
     button_init(button_b.gpio);
     button_init(button_c.gpio);
 
-    // Chuẩn bị bộ điều phối trước khi nhận lệnh từ nút A.
-    critical_section_init(&core1_state_lock);
-
-    if (!queue_init(&core1_queue, sizeof(core1_job_t), CORE1_QUEUE_DEPTH))
-    {
-        panic("Could not initialize the core 1 queue");
-    }
+    // Core 1 chờ tín hiệu khi danh sách task đang trống.
+    critical_section_init(&core1_schedule_lock);
+    sem_init(&core1_work_ready, 0, 1);
+    multicore_launch_core1(core1_entry);
 
     for (;;)
     {
@@ -232,16 +230,16 @@ int main(void)
         const uint64_t now_us = time_us_64();
         const bool a_pressed = button_take_press(&button_a, now_us);
         const bool b_pressed = button_take_press(&button_b, now_us);
-        (void)button_take_press(&button_c, now_us);  // Chưa gán chức năng C.
+        const bool c_pressed = button_take_press(&button_c, now_us);
 
-        // Ưu tiên lệnh dừng khi nhận A và B trong cùng một vòng đọc.
-        if (b_pressed)
+        // C ưu tiên dừng. Nếu A và B cùng được đọc, đăng ký A trước B.
+        if (c_pressed)
         {
-            core1_stop_task();
+            core1_stop_all_tasks();
         }
-        else if (a_pressed)
+        else if (a_pressed || b_pressed)
         {
-            (void)core1_start_task(task, task_text);
+            core1_start_tasks(a_pressed, b_pressed);
         }
 
         sleep_ms(BUTTON_POLL_MS);
