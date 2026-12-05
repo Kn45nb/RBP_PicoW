@@ -5,27 +5,23 @@ Firmware C cho Raspberry Pi Pico W (RP2040), sử dụng Pico SDK. Nhánh `2OLED
 
 ## Cách firmware hoạt động
 
-- **Core 0** chọn tác vụ và gửi hàm cùng tham số qua hàng đợi. Lệnh ban đầu là
-  `core1_submit(task1, 1u, 2u)`.
-- **Core 1** nhận lệnh và chạy `task1()`. Tác vụ cấu hình hai bus I²C, dựng ảnh
-  chữ số và dùng DMA để ghi lệnh cùng dữ liệu ảnh vào FIFO I²C.
-- Hai OLED dùng chung một kênh DMA theo lượt. Có thể xem `oled_1_ok` và
-  `oled_2_ok` trong debugger để kiểm tra kết quả của lần xuất hình gần nhất.
+- Core 0 quét GP10 (A), GP11 (B), GP12 (C) mỗi 1 ms. Mỗi lần nhấn chỉ tạo một lệnh, khóa riêng từng nút 500 ms.
+- Core 1 chạy một task. A chọn Task1, B chọn Task2 trong 1000 ms. Nhấn nút của task kia lúc bận báo 2 nháy nhanh. Hai cạnh A+B trong cùng lượt quét báo 3 nháy. LED onboard sáng 100 ms, tắt 100 ms giữa các nháy. Nhịp bình thường là 1 Hz.
+- Task1 dựng khung đầu rồi truyền hai màn song song bằng hai kênh DMA. Hai cặp đệm luân phiên theo lịch 30 Hz. C chặn bàn giao khung mới và cho khung đang truyền tối đa 33 333 µs kể từ lúc nhận C để hoàn tất. Khi hết hạn, driver hủy truyền trước khi trả kênh. Biến `task1_io_error` ghi nhận lỗi để theo dõi bằng debugger.
+- Task2 hiện là khối thử thời gian. Khi bổ sung thao tác ghi bộ nhớ, cần xác định điểm dừng an toàn cho thao tác đó.
 
 ## Kết nối phần cứng
 
 | Màn hình | Bus | SDA | SCL | Địa chỉ I²C 7 bit | Kết quả dự kiến |
 | --- | --- | --- | --- | --- | --- |
-| OLED 1 | `i2c0` | GP4, chân 6 | GP5, chân 7 | `0x3C` | Số `1` |
-| OLED 2 | `i2c1` | GP6, chân 9 | GP7, chân 10 | `0x3C` | Số `2` |
+| OLED 1 | `i2c0` | GP4, chân 6 | GP5, chân 7 | `0x3C` | Hình vuông xoay |
+| OLED 2 | `i2c1` | GP6, chân 9 | GP7, chân 10 | `0x3C` | Bộ đếm giây |
 
-Nối GND chung giữa Pico W và hai module. Mỗi bus chạy ở 100 kHz và cần điện
+Nối GND chung giữa Pico W và hai module. Mỗi bus chạy ở 400 kHz và cần điện
 trở kéo lên 3,3 V trên cả SDA và SCL. Có thể dùng điện trở kéo sẵn trên module
 nếu chúng đã được nối về 3,3 V.
 
-Hai OLED có thể dùng cùng địa chỉ vì nằm trên hai bus riêng. Nếu địa chỉ thực
-tế của một module khác `0x3C`, sửa `OLED_1_ADDRESS` hoặc `OLED_2_ADDRESS`
-tương ứng trong `.mod/Task1/task1.c`.
+Hai OLED có thể dùng cùng địa chỉ vì nằm trên hai bus riêng. Địa chỉ được khai báo trong mảng `oled` của Task1.
 
 ## Cấu trúc dự án
 
@@ -56,6 +52,7 @@ RBP_PicoW/
 | CMake 4.5.1 | `.tool/cmake 4.5.1/bin/cmake.exe` |
 | Ninja 1.13.2 | `.tool/ninja v1.13.2/ninja.exe` |
 | Arm GNU Toolchain 15.3.rel2 | `.tool/arm-gnu 15.3.rel2/bin/arm-none-eabi-gcc.exe` |
+| pioasm 2.3.1 | Thư mục `.tool/pioasm/` từ pico-sdk-tools cho Windows (gồm tệp cấu hình CMake) |
 | picotool 2.3.1 | `.tool/picotool/picotool.exe` |
 | Python 3 | Trong `PATH` hoặc tại `.tool/python/python.exe` |
 
@@ -76,9 +73,7 @@ Mở PowerShell tại thư mục gốc và chạy:
 Chế độ `check` chạy được khi chưa có `picotool.exe`. Nếu đã có `main.uf2` từ
 lần trước, tệp đó chỉ được cập nhật khi chạy lệnh xuất UF2 thành công.
 
-Với SDK cục bộ, CMake có thể báo thiếu TinyUSB, BTstack, CYW43 và lwIP. Các
-thành phần đó phục vụ USB của ứng dụng, Bluetooth và mạng. Tác vụ OLED hiện
-dùng I²C, DMA và hai core.
+LED onboard cần driver CYW43 trong `pico-sdk-master/lib/cyw43-driver/`. Phiên bản tương ứng SDK 2.3.1 là `055d64274b014dd7b1c2fc94d26e8a18face7124`. Build offline cần có sẵn driver và công cụ pioasm.
 
 ### IntelliSense trong VS Code
 
@@ -94,7 +89,7 @@ ${workspaceFolder}/build-offline/compile_commands.json
 
 1. Giữ nút **BOOTSEL** khi cắm Pico W vào máy tính qua USB.
 2. Chép `build-offline\main.uf2` vào ổ `RPI-RP2`.
-3. Sau khi bo khởi động lại, kiểm tra OLED 1 hiển thị `1` và OLED 2 hiển thị `2`.
+3. Sau khi bo khởi động lại, nhấn A để kiểm tra hình vuông trên OLED 1 và bộ đếm giây trên OLED 2. Nhấn C để dừng.
 
 Nếu một màn hình trống, kiểm tra nguồn, GND, SDA/SCL, điện trở kéo lên và địa
 chỉ I²C của module đó.
