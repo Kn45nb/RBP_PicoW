@@ -1,8 +1,16 @@
 #include "task2.h"
+#include "pico/time.h"
 
-bool task2(const char *text, bool (*cancel_requested)(void))
+//VAR===
+static absolute_time_t end_time;
+
+void task2_start(void)
 {
-    (void)text;
-    // Khung cho Task2. Giữ task trong danh sách cho đến khi có lệnh dừng.
-    return !cancel_requested();
+    end_time = make_timeout_time_ms(1000);
+}
+
+bool task2_finished(bool stop_requested)
+{
+    // Chưa ghi bộ nhớ. Mọi lượt kiểm tra hiện là điểm dừng an toàn.
+    return stop_requested || time_reached(end_time);
 }

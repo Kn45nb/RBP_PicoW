@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-// Core 1 gọi hàm này cho mỗi lượt. false kết thúc tác vụ hiện tại.
-bool task2(const char *text, bool (*cancel_requested)(void));
+void task2_start(void);
+bool task2_finished(bool stop_requested);
 
 #endif
