@@ -16,6 +16,7 @@
 
 #include "pico/time.h"
 #include "hardware/dma.h"
+#include "hardware/gpio.h"
 
 #include "ssd1308.h"
 //==============================================================================
@@ -40,8 +41,28 @@
 //==============================================================================
 
 
-// Biến
+//VAR===
 //==============================================================================
+static const uint8_t init_commands[] = {
+    OLED_COMMAND_CONTROL,
+    0xAE,                    // Tắt màn hình.
+    0xD5, 0x80,              // Đặt xung nhịp hiển thị.
+    0xA8, OLED_HEIGHT - 1u,  // Đặt tỷ lệ quét cho 64 hàng.
+    0xD3, 0x00,              // Đặt độ lệch hiển thị về 0.
+    0x40,                    // Bắt đầu hiển thị từ hàng 0.
+    0x8D, 0x14,              // Bật mạch bơm điện tích nội.
+    0x20, 0x02,              // Chọn chế độ địa chỉ theo trang.
+    0xA1,                    // Đảo ánh xạ các cột SEG.
+    0xC8,                    // Đảo hướng quét các hàng COM.
+    0xDA, 0x12,              // Cấu hình chân COM cho 64 hàng.
+    0x81, 0x7F,              // Đặt độ tương phản.
+    0xD9, 0xF1,              // Đặt thời gian nạp trước.
+    0xDB, 0x40,              // Đặt mức điện áp VCOMH.
+    0xA4,                    // Hiển thị nội dung từ RAM.
+    0xA6,                    // Hiển thị theo cực tính bình thường.
+    0x2E,                    // Tắt cuộn màn hình.
+};
+
 // Mỗi phần tử là một cột của chữ số 5 × 7. Bit 0 là pixel trên cùng.
 static const uint8_t digit_font[DIGIT_COUNT][DIGIT_WIDTH] = {
     { 0x3E, 0x51, 0x49, 0x45, 0x3E }, // 0
@@ -138,27 +159,7 @@ static bool oled_write(const ssd1308_t *display,
 
 bool ssd1308_init(const ssd1308_t *display)
 {
-    static const uint8_t commands[] = {
-        OLED_COMMAND_CONTROL,
-        0xAE,                    // Tắt màn hình.
-        0xD5, 0x80,              // Đặt xung nhịp hiển thị.
-        0xA8, OLED_HEIGHT - 1u,  // Đặt tỷ lệ quét cho 64 hàng.
-        0xD3, 0x00,              // Đặt độ lệch hiển thị về 0.
-        0x40,                    // Bắt đầu hiển thị từ hàng 0.
-        0x8D, 0x14,              // Bật mạch bơm điện tích nội.
-        0x20, 0x02,              // Chọn chế độ địa chỉ theo trang.
-        0xA1,                    // Đảo ánh xạ các cột SEG.
-        0xC8,                    // Đảo hướng quét các hàng COM.
-        0xDA, 0x12,              // Cấu hình chân COM cho 64 hàng.
-        0x81, 0x7F,              // Đặt độ tương phản.
-        0xD9, 0xF1,              // Đặt thời gian nạp trước.
-        0xDB, 0x40,              // Đặt mức điện áp VCOMH.
-        0xA4,                    // Hiển thị nội dung từ RAM.
-        0xA6,                    // Hiển thị theo cực tính bình thường.
-        0x2E,                    // Tắt cuộn màn hình.
-    };
-
-    return oled_write(display, commands, sizeof commands);
+    return oled_write(display, init_commands, sizeof init_commands);
 }
 
 bool ssd1308_show_digit(const ssd1308_t *display, uint8_t digit)
@@ -253,3 +254,105 @@ bool ssd1308_show_frame(const ssd1308_t *display,
     return oled_write(display, display_on, sizeof display_on);
 }
 //==============================================================================
+// Một luồng DMA cho mỗi bus. Mỗi gói có STOP ở từ lệnh cuối cùng.
+bool ssd1308_open(ssd1308_t *display, unsigned int sda, unsigned int scl)
+{
+    display->dma_channel = dma_claim_unused_channel(false);
+    if (display->dma_channel < 0) return false;
+
+    i2c_init(display->bus, 400000);
+    gpio_set_function(sda, GPIO_FUNC_I2C);
+    gpio_set_function(scl, GPIO_FUNC_I2C);
+    gpio_pull_up(sda);
+    gpio_pull_up(scl);
+    i2c_hw_t *hw = i2c_get_hw(display->bus);
+    hw->enable = 0;
+    absolute_time_t limit = make_timeout_time_ms(1);
+    while (hw->enable_status & I2C_IC_ENABLE_STATUS_IC_EN_BITS) {
+        if (time_reached(limit)) {
+            ssd1308_close(display);
+            return false;
+        }
+    }
+    hw->tar = display->address;
+    hw->enable = I2C_IC_ENABLE_ENABLE_BITS;
+    return true;
+}
+
+void ssd1308_prepare(ssd1308_transfer_t *tx, const uint8_t *pixels, bool initialize)
+{
+    unsigned int n = 0;
+    if (initialize) {
+        for (unsigned int i = 0; i < sizeof init_commands; ++i)
+            tx->words[n++] = init_commands[i];
+        tx->words[n - 1] |= I2C_IC_DATA_CMD_STOP_BITS;
+    }
+    for (unsigned int page = 0; page < OLED_PAGE_COUNT; ++page) {
+        tx->words[n++] = OLED_COMMAND_CONTROL;
+        tx->words[n++] = 0xB0 | page;
+        tx->words[n++] = 0x00;
+        tx->words[n++] = 0x10 | I2C_IC_DATA_CMD_STOP_BITS;
+        tx->words[n++] = OLED_DATA_CONTROL;
+        for (unsigned int x = 0; x < OLED_WIDTH; ++x)
+            tx->words[n++] = *pixels++;
+        tx->words[n - 1] |= I2C_IC_DATA_CMD_STOP_BITS;
+    }
+    tx->words[n++] = OLED_COMMAND_CONTROL;
+    tx->words[n++] = 0xAF | I2C_IC_DATA_CMD_STOP_BITS;
+    tx->count = n;
+}
+
+void ssd1308_submit(const ssd1308_t *display, const ssd1308_transfer_t *tx)
+{
+    i2c_hw_t *hw = i2c_get_hw(display->bus);
+    (void)hw->clr_tx_abrt;
+    (void)hw->clr_stop_det;
+    dma_channel_config c = dma_channel_get_default_config(display->dma_channel);
+    channel_config_set_transfer_data_size(&c, DMA_SIZE_16);
+    channel_config_set_dreq(&c, i2c_get_dreq(display->bus, true));
+    dma_channel_configure(display->dma_channel, &c, &hw->data_cmd, tx->words, tx->count, true);
+}
+
+int ssd1308_transfer_status(const ssd1308_t *display)
+{
+    i2c_hw_t *hw = i2c_get_hw(display->bus);
+    if (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS) return -1;
+    if (dma_channel_is_busy(display->dma_channel)) return 0;
+    // STOP cũng xuất hiện giữa các trang. Chờ FIFO trống và bus nghỉ.
+    uint32_t status = hw->status;
+    if (!(status & I2C_IC_STATUS_TFE_BITS) || (status & I2C_IC_STATUS_ACTIVITY_BITS)) return 0;
+    if (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS) return -1;
+    return (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_STOP_DET_BITS) ? 1 : 0;
+}
+
+void ssd1308_close(ssd1308_t *display)
+{
+    if (display->dma_channel < 0) return;
+    dma_channel_cleanup(display->dma_channel);
+    i2c_deinit(display->bus);
+    dma_channel_unclaim(display->dma_channel);
+    display->dma_channel = -1;
+}
+
+void ssd1308_draw_seconds(uint8_t *pixels, uint32_t seconds)
+{
+    uint8_t digits[10];
+    unsigned int count = 0;
+    do {
+        digits[count++] = seconds % 10;
+        seconds /= 10;
+    } while (seconds);
+    const unsigned int scale = count <= 7 ? 3 : 2;
+    unsigned int left = (OLED_WIDTH - (6 * count - 1) * scale) / 2;
+    unsigned int top = (OLED_HEIGHT - 7 * scale) / 2;
+    while (count) {
+        const uint8_t *glyph = digit_font[digits[--count]];
+        for (unsigned int y = 0; y < 7 * scale; ++y) {
+            for (unsigned int x = 0; x < 5 * scale; ++x) {
+                if (glyph[x / scale] & (1u << (y / scale)))
+                    pixels[((top + y) / 8) * OLED_WIDTH + left + x] |= 1u << ((top + y) % 8);
+            }
+        }
+        left += 6 * scale;
+    }
+}

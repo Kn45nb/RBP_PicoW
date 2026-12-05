@@ -53,4 +53,16 @@ bool ssd1308_show_frame(const ssd1308_t *display,
                         size_t frame_size);
 //==============================================================================
 
+typedef struct
+{
+    uint16_t words[32 + 8 * (4 + 129) + 2];
+    unsigned int count;
+} ssd1308_transfer_t;
+
+bool ssd1308_open(ssd1308_t *display, unsigned int sda, unsigned int scl);
+void ssd1308_prepare(ssd1308_transfer_t *tx, const uint8_t *pixels, bool initialize);
+void ssd1308_submit(const ssd1308_t *display, const ssd1308_transfer_t *tx);
+int ssd1308_transfer_status(const ssd1308_t *display);
+void ssd1308_close(ssd1308_t *display);
+void ssd1308_draw_seconds(uint8_t *pixels, uint32_t seconds);
 #endif
