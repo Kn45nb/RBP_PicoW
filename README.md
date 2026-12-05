@@ -5,7 +5,7 @@ Firmware C cho Raspberry Pi Pico W (RP2040), sử dụng Pico SDK. Nhánh `2OLED
 
 ## Cách firmware hoạt động
 
-- Core 0 quét GP10 (A), GP11 (B), GP12 (C) mỗi 1 ms. Mỗi lần nhấn chỉ tạo một lệnh, khóa riêng từng nút 500 ms.
+- Core 0 quét GP10 (A), GP11 (B), GP12 (C) mỗi 1 ms. A và B có khóa riêng 500 ms. C phát một lệnh khi mức nhấn ổn định 5 ms và chỉ nhận lần kế sau khi mức nhả đã ổn định 5 ms. Hạn chờ truyền nốt tính từ lúc xác nhận lệnh C.
 - Core 1 chạy một task. A chọn Task1, B chọn Task2 trong 1000 ms. Nhấn nút của task kia lúc bận báo 2 nháy nhanh. Hai cạnh A+B trong cùng lượt quét báo 3 nháy. LED onboard sáng 100 ms, tắt 100 ms giữa các nháy. Nhịp bình thường là 1 Hz.
 - Task1 dựng khung đầu rồi truyền hai màn song song bằng hai kênh DMA. Hai cặp đệm luân phiên theo lịch 30 Hz. C chặn bàn giao khung mới và cho khung đang truyền tối đa 33 333 µs kể từ lúc nhận C để hoàn tất. Khi hết hạn, driver hủy truyền trước khi trả kênh. Biến `task1_io_error` ghi nhận lỗi để theo dõi bằng debugger.
 - Task2 hiện là khối thử thời gian. Khi bổ sung thao tác ghi bộ nhớ, cần xác định điểm dừng an toàn cho thao tác đó.

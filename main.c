@@ -10,6 +10,7 @@
 
 #define POLL_US 1000u
 #define LOCKOUT_US 500000u
+#define STOP_DEBOUNCE_US 5000u
 #define STOP_WAIT_US 33333u
 
 typedef enum { IDLE, TASK1, TASK2 } job_t;
@@ -18,9 +19,15 @@ typedef struct {
     bool down;
     uint64_t accept_after;
 } button_t;
+typedef struct {
+    bool sample_down;
+    bool stable_down;
+    uint64_t changed_at;
+} debounce_t;
 
 //VAR===
 static button_t buttons[] = { { .gpio = 10 }, { .gpio = 11 }, { .gpio = 12 } };
+static debounce_t stop_button;
 static critical_section_t lock;
 static semaphore_t wake;
 static job_t active;
@@ -38,6 +45,19 @@ static bool press(button_t *button, uint32_t levels, uint64_t now)
     if (!edge || now < button->accept_after) return false;
     button->accept_after = now + LOCKOUT_US;
     return true;
+}
+
+static bool stop_press(debounce_t *button, bool down, uint64_t now)
+{
+    if (down != button->sample_down) {
+        button->sample_down = down;
+        button->changed_at = now;
+    }
+    if (down == button->stable_down || now - button->changed_at < STOP_DEBOUNCE_US)
+        return false;
+
+    button->stable_down = down;
+    return down;
 }
 
 static void update_led(uint64_t now)
@@ -61,7 +81,7 @@ static void read_commands(uint64_t now)
     const uint32_t levels = gpio_get_all();
     bool a = press(&buttons[0], levels, now);
     bool b = press(&buttons[1], levels, now);
-    bool c = press(&buttons[2], levels, now);
+    bool c = stop_press(&stop_button, !(levels & (1u << buttons[2].gpio)), now);
     bool start = false;
     unsigned int flashes = 0;
     critical_section_enter_blocking(&lock);
