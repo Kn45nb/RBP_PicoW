@@ -5,6 +5,9 @@ set(PICO_BOARD pico_w)
 include("${CMAKE_CURRENT_LIST_DIR}/pico-sdk-master/pico_sdk_init.cmake")
 
 project(main C CXX ASM)
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/.tool/pioasm/pioasmConfig.cmake")
+    set(pioasm_DIR "${CMAKE_CURRENT_LIST_DIR}/.tool/pioasm")
+endif()
 pico_sdk_init()
 
 # Tạo target firmware và bổ sung mã nguồn của các tác vụ cùng driver.
@@ -28,6 +31,8 @@ target_link_libraries(main PRIVATE
     pico_stdlib
     pico_multicore
     pico_sync
+    pico_cyw43_arch_none
+    m
     hardware_i2c
     hardware_dma
 )
