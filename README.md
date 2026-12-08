@@ -5,10 +5,19 @@ Firmware C cho Raspberry Pi Pico W (RP2040), sử dụng Pico SDK. Nhánh `2OLED
 
 ## Cách firmware hoạt động
 
-- Core 0 quét GP10 (A), GP11 (B), GP12 (C) mỗi 1 ms. A và B có khóa riêng 500 ms. C phát một lệnh khi mức nhấn ổn định 5 ms và chỉ nhận lần kế sau khi mức nhả đã ổn định 5 ms. Hạn chờ truyền nốt tính từ lúc xác nhận lệnh C.
+- Core 0 quét GP10 (A), GP11 (B), GP12 (C) mỗi 1 ms. A và B có khóa riêng 500 ms. C phát một lệnh khi mức nhấn ổn định 5 ms và chỉ nhận lần kế sau khi mức nhả đã ổn định 5 ms.
 - Core 1 chạy một task. A chọn Task1, B chọn Task2 trong 1000 ms. Nhấn nút của task kia lúc bận báo 2 nháy nhanh. Hai cạnh A+B trong cùng lượt quét báo 3 nháy. LED onboard sáng 100 ms, tắt 100 ms giữa các nháy. Nhịp bình thường là 1 Hz.
-- Task1 dựng khung đầu rồi truyền hai màn song song bằng hai kênh DMA. Hai cặp đệm luân phiên theo lịch 30 Hz. C chặn bàn giao khung mới và cho khung đang truyền tối đa 33 333 µs kể từ lúc nhận C để hoàn tất. Khi hết hạn, driver hủy truyền trước khi trả kênh. Biến `task1_io_error` ghi nhận lỗi để theo dõi bằng debugger.
+- Task1 dựng khung đầu rồi truyền hai màn song song bằng hai kênh DMA. Hai cặp đệm luân phiên theo lịch 30 Hz. ButtonC chặn bàn giao khung mới. Khi đến bước dừng, driver hủy DMA đang truyền rồi trả kênh. OLED có thể giữ một phần khung cuối. Biến `task1_io_error` ghi nhận lỗi để theo dõi bằng debugger.
 - Task2 hiện là khối thử thời gian. Khi bổ sung thao tác ghi bộ nhớ, cần xác định điểm dừng an toàn cho thao tác đó.
+
+## Thêm một task
+
+Mỗi module xuất một đối tượng `const task_t` ghép bảng hàm `task_ops_t` với dữ liệu riêng có thời gian sống tĩnh. Task2 là ví dụ tối giản. Thêm nguồn và đường dẫn header vào CMake, rồi ánh xạ lệnh chạy đến đối tượng mới trong `main.c`.
+
+- `start` khởi tạo từng lượt, `run_step` làm một bước và trả false khi hoàn tất tự nhiên.
+- `begin_stop` được gọi đúng một lần, kể cả khi ButtonC đến trước bước khởi tạo. Chỉ thu hồi tài nguyên đã mượn.
+- `stop_step` trả PENDING nếu đang dọn, DONE khi đã an toàn, hoặc FAULT để khóa bộ điều phối khi chưa thể trả tài nguyên an toàn.
+- Dùng `task_try_commit` cho thao tác bàn giao ngắn cần đồng bộ với ButtonC. Vẽ, đợi ngoại vi và dọn dẹp đều chạy ngoài khóa.
 
 ## Kết nối phần cứng
 
