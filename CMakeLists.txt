@@ -14,6 +14,7 @@ pico_sdk_init()
 add_executable(main main.c)
 
 target_sources(main PRIVATE
+    .mod/Task/task.c
     .mod/Task1/task1.c
     .mod/Task2/task2.c
     .lib/SSD1308/ssd1308.c
@@ -21,6 +22,7 @@ target_sources(main PRIVATE
 
 # Thêm đường dẫn tới header của các tác vụ và driver.
 target_include_directories(main PRIVATE
+    .mod/Task
     .mod/Task1
     .mod/Task2
     .lib/SSD1308
