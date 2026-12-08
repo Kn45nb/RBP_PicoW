@@ -1,4 +1,4 @@
-// Thông tin
+// Infomation
 //==============================================================================
 // Tệp          : .lib/SSD1308/ssd1308.c
 // Bo mạch      : Raspberry Pi Pico W (RP2040)
@@ -7,6 +7,7 @@
 // Tác giả      : @Kn45nb
 // Mô tả        : Khởi tạo SSD1308 và truyền ảnh qua I²C bằng DMA.
 //==============================================================================
+
 
 
 // Thư viện
@@ -22,7 +23,8 @@
 //==============================================================================
 
 
-// Định nghĩa
+
+// Biến/Hằng
 //==============================================================================
 #define OLED_WIDTH              SSD1308_WIDTH
 #define OLED_HEIGHT             SSD1308_HEIGHT
@@ -38,11 +40,9 @@
 #define DIGIT_SCALE             8u
 #define DIGIT_LEFT              ((OLED_WIDTH - DIGIT_WIDTH * DIGIT_SCALE) / 2u)
 #define DIGIT_TOP               ((OLED_HEIGHT - DIGIT_HEIGHT * DIGIT_SCALE) / 2u)
-//==============================================================================
 
+static const uint8_t display_on[] = { OLED_COMMAND_CONTROL, 0xAF };
 
-//VAR===
-//==============================================================================
 static const uint8_t init_commands[] = {
     OLED_COMMAND_CONTROL,
     0xAE,                    // Tắt màn hình.
@@ -77,6 +77,7 @@ static const uint8_t digit_font[DIGIT_COUNT][DIGIT_WIDTH] = {
     { 0x06, 0x49, 0x49, 0x29, 0x1E }, // 9
 };
 //==============================================================================
+
 
 
 // Hàm
@@ -164,8 +165,6 @@ bool ssd1308_init(const ssd1308_t *display)
 
 bool ssd1308_show_digit(const ssd1308_t *display, uint8_t digit)
 {
-    static const uint8_t display_on[] = { OLED_COMMAND_CONTROL, 0xAF };
-
     if (digit >= DIGIT_COUNT)
     {
         return false;
@@ -223,8 +222,6 @@ bool ssd1308_show_frame(const ssd1308_t *display,
                         const uint8_t *frame,
                         size_t frame_size)
 {
-    static const uint8_t display_on[] = { OLED_COMMAND_CONTROL, 0xAF };
-
     if (frame == NULL || frame_size != SSD1308_FRAME_BYTES)
     {
         return false;
@@ -254,11 +251,17 @@ bool ssd1308_show_frame(const ssd1308_t *display,
     return oled_write(display, display_on, sizeof display_on);
 }
 //==============================================================================
+
+
+
+// Truyền khung không đồng bộ bằng DMA
+//==============================================================================
 // Một luồng DMA cho mỗi bus. Mỗi gói có STOP ở từ lệnh cuối cùng.
 bool ssd1308_open(ssd1308_t *display, unsigned int sda, unsigned int scl)
 {
     display->dma_channel = dma_claim_unused_channel(false);
-    if (display->dma_channel < 0) return false;
+    if (display->dma_channel < 0)
+        return false;
 
     i2c_init(display->bus, 400000);
     gpio_set_function(sda, GPIO_FUNC_I2C);
@@ -268,8 +271,10 @@ bool ssd1308_open(ssd1308_t *display, unsigned int sda, unsigned int scl)
     i2c_hw_t *hw = i2c_get_hw(display->bus);
     hw->enable = 0;
     absolute_time_t limit = make_timeout_time_ms(1);
-    while (hw->enable_status & I2C_IC_ENABLE_STATUS_IC_EN_BITS) {
-        if (time_reached(limit)) {
+    while (hw->enable_status & I2C_IC_ENABLE_STATUS_IC_EN_BITS)
+    {
+        if (time_reached(limit))
+        {
             ssd1308_close(display);
             return false;
         }
@@ -282,12 +287,14 @@ bool ssd1308_open(ssd1308_t *display, unsigned int sda, unsigned int scl)
 void ssd1308_prepare(ssd1308_transfer_t *tx, const uint8_t *pixels, bool initialize)
 {
     unsigned int n = 0;
-    if (initialize) {
+    if (initialize)
+    {
         for (unsigned int i = 0; i < sizeof init_commands; ++i)
             tx->words[n++] = init_commands[i];
         tx->words[n - 1] |= I2C_IC_DATA_CMD_STOP_BITS;
     }
-    for (unsigned int page = 0; page < OLED_PAGE_COUNT; ++page) {
+    for (unsigned int page = 0; page < OLED_PAGE_COUNT; ++page)
+    {
         tx->words[n++] = OLED_COMMAND_CONTROL;
         tx->words[n++] = 0xB0 | page;
         tx->words[n++] = 0x00;
@@ -316,39 +323,53 @@ void ssd1308_submit(const ssd1308_t *display, const ssd1308_transfer_t *tx)
 int ssd1308_transfer_status(const ssd1308_t *display)
 {
     i2c_hw_t *hw = i2c_get_hw(display->bus);
-    if (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS) return -1;
-    if (dma_channel_is_busy(display->dma_channel)) return 0;
+    if (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS)
+        return -1;
+    if (dma_channel_is_busy(display->dma_channel))
+        return 0;
     // STOP cũng xuất hiện giữa các trang. Chờ FIFO trống và bus nghỉ.
     uint32_t status = hw->status;
-    if (!(status & I2C_IC_STATUS_TFE_BITS) || (status & I2C_IC_STATUS_ACTIVITY_BITS)) return 0;
-    if (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS) return -1;
+    if (!(status & I2C_IC_STATUS_TFE_BITS) || (status & I2C_IC_STATUS_ACTIVITY_BITS))
+        return 0;
+    if (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS)
+        return -1;
     return (hw->raw_intr_stat & I2C_IC_RAW_INTR_STAT_STOP_DET_BITS) ? 1 : 0;
 }
 
 void ssd1308_close(ssd1308_t *display)
 {
-    if (display->dma_channel < 0) return;
+    if (display->dma_channel < 0)
+        return;
     dma_channel_cleanup(display->dma_channel);
     i2c_deinit(display->bus);
     dma_channel_unclaim(display->dma_channel);
     display->dma_channel = -1;
 }
+//==============================================================================
 
+
+
+// Vẽ số giây vào bộ đệm ảnh
+//==============================================================================
 void ssd1308_draw_seconds(uint8_t *pixels, uint32_t seconds)
 {
     uint8_t digits[10];
     unsigned int count = 0;
-    do {
+    do
+    {
         digits[count++] = seconds % 10;
         seconds /= 10;
     } while (seconds);
     const unsigned int scale = count <= 7 ? 3 : 2;
     unsigned int left = (OLED_WIDTH - (6 * count - 1) * scale) / 2;
     unsigned int top = (OLED_HEIGHT - 7 * scale) / 2;
-    while (count) {
+    while (count)
+    {
         const uint8_t *glyph = digit_font[digits[--count]];
-        for (unsigned int y = 0; y < 7 * scale; ++y) {
-            for (unsigned int x = 0; x < 5 * scale; ++x) {
+        for (unsigned int y = 0; y < 7 * scale; ++y)
+        {
+            for (unsigned int x = 0; x < 5 * scale; ++x)
+            {
                 if (glyph[x / scale] & (1u << (y / scale)))
                     pixels[((top + y) / 8) * OLED_WIDTH + left + x] |= 1u << ((top + y) % 8);
             }
@@ -356,3 +377,4 @@ void ssd1308_draw_seconds(uint8_t *pixels, uint32_t seconds)
         left += 6 * scale;
     }
 }
+//==============================================================================
