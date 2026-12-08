@@ -5,7 +5,7 @@
 // Công cụ      : Arm GNU Toolchain 15.3.rel2, Ninja 1.13.2, CMake 4.5.1
 // SDK          : Pico SDK (pico-sdk-master)
 // Tác giả      : @Kn45nb
-// Mô tả        : Dựng hình vuông và bộ đếm giây, truyền khung cho hai OLED qua DMA theo lịch 30 Hz.
+// Mô tả        : Quản lý bộ đệm luân phiên và truyền khung cho hai OLED bằng DMA theo lịch 30 Hz.
 //==============================================================================
 
 
@@ -68,6 +68,7 @@ const task_t task1 = { .ops = &ops, .state = &display_state };
 
 // Dựng hình và bộ đếm thời gian
 //==============================================================================
+// @Kn45nb#Testing: Vẽ đoạn thẳng để tạo bốn cạnh của hình vuông kiểm thử.
 static void line(uint8_t *pixels, int x, int y, int end_x, int end_y)
 {
     int dx = abs(end_x - x), dy = -abs(end_y - y);
@@ -95,6 +96,7 @@ static void line(uint8_t *pixels, int x, int y, int end_x, int end_y)
 static void render(display_task_t *display)
 {
     const uint64_t elapsed = display->next_frame - display->epoch;
+    // @Kn45nb#Testing: OLED 1 hiển thị hình vuông quay quanh tâm màn hình, 5 giây mỗi vòng.
     const float angle = (elapsed % 5000000u) * (6.283185307f / 5000000.0f);
     float c = 17 * cosf(angle), s = 17 * sinf(angle);
     int x[4], y[4];
@@ -110,6 +112,7 @@ static void render(display_task_t *display)
         line(display->pixels, x[i], y[i], x[(i + 1) % 4], y[(i + 1) % 4]);
     ssd1308_prepare(&display->banks[display->write_bank][0], display->pixels, display->epoch == 0);
     memset(display->pixels, 0, sizeof display->pixels);
+    // @Kn45nb#Testing: OLED 2 hiển thị số giây đã trôi qua kể từ khung đầu.
     ssd1308_draw_seconds(display->pixels, elapsed / 1000000u);
     // @Kn45nb#AddLate: đánh giá truyền lại khi bộ đếm chưa đổi.
     ssd1308_prepare(&display->banks[display->write_bank][1], display->pixels, display->epoch == 0);
