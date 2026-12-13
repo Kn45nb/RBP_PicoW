@@ -1,3 +1,22 @@
+# Bộ nhớ dùng chung của RBP_PicoW
+
+Cập nhật 2026-12-13 22:55 +07:00 · Device `KN45N-RC14-UD`
+
+## Trước khi làm việc
+
+1. Đọc [HANDOFF](.context/HANDOFF.md), [PROJECT](.context/PROJECT.md), [MEMORY](.context/MEMORY.md), [CONVENTIONS](.context/CONVENTIONS.md), [DEVICES](.context/DEVICES.md), [DECISIONS](.context/DECISIONS.md), [PROGRESS](.context/PROGRESS.md) và [TODO](.context/TODO.md) trước khi bắt đầu. Nếu thiếu tệp, kiểm tra nhánh và lịch sử trước khi tạo lại.
+2. Xác định Device theo tên máy, thư mục gốc và bảng DEVICES. Ghi tên máy quan sát được nếu bí danh chưa xác nhận. Ưu tiên đường dẫn tương đối từ gốc checkout. Chỉ thao tác trong dự án.
+3. Kiểm tra `git status --short --branch`, `git log -1 --oneline` và thay đổi cục bộ. Đọc mã liên quan để đối chiếu với tài liệu. Các tham chiếu `origin/*` cục bộ có thể cũ. Tôn trọng công việc dở dang của người dùng và các Device khác.
+4. Tuân thủ chỉ dẫn mới nhất của người dùng, quy ước bên dưới và CONVENTIONS. Với thiết kế mới, thảo luận → kết luận → viết code, chờ xác nhận khi chuyển bước. Với thông số menu Core 0 dùng `// Hằng/Biến` theo yêu cầu riêng mới hơn quy tắc 3. Giữ quy tắc gốc cho các phần khác.
+
+## Khi ghi và bàn giao
+
+- Đọc lại từng tệp ngay trước khi ghi, so với bản đã đọc lúc bắt đầu, chỉ sửa phần cần thiết. Nếu có thay đổi đồng thời, đối chiếu Git và nội dung trên đĩa. Khi xung đột, giữ cả hai phiên bản kèm nguồn, Device và mốc thời gian nếu biết, ghi điểm bất đồng vào HANDOFF. Tránh ghi đè, tự chọn một phía, reset hay ép đẩy.
+- Khi có thông tin quan trọng, cập nhật tệp tương ứng trong `.context/`. Sau mỗi nhiệm vụ làm thay đổi trạng thái, cập nhật cả PROGRESS, TODO và HANDOFF, kể cả khi chỉ thay đổi quyết định. Ghi thời gian ISO có múi giờ và Device thực hiện trên từng tệp cập nhật. Ghi rõ kết quả kiểm tra, giả định và việc còn mở.
+- Kiểm tra chéo liên kết, thông số, trạng thái Git và phạm vi diff. Đồng bộ qua commit trên cùng nhánh GitHub theo quyền người dùng đã cấp. Thay đổi chỉ có trong checkout sẽ chưa đến máy khác.
+- Giữ nguyên chỉ dẫn và lịch sử hữu ích. Tuyệt đối tránh lưu mật khẩu, token, API key, thông tin xác thực hoặc log chứa bí mật.
+
+
 # Quy ước trình bày C của Kn45nb
 
 Áp dụng khi tạo hoặc chỉnh sửa mã C do Kn45nb phát triển. Trong dự án RBP_PicoW, phạm vi là `main.c` và các tệp `.c`, `.h` thuộc `.mod/`, `.lib/`. Ví dụ bên dưới lấy từ firmware Pico W. Khi áp dụng cho dự án khác, dùng thông tin và tên chức năng thực tế của dự án đó.
