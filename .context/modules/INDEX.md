@@ -1,0 +1,36 @@
+---
+id: CTX-MOD-INDEX-001
+title: "Giao diện các module hiện có"
+version: "2.0.0"
+status: Active
+owner: Kn45nb
+language: vi
+category: Modules
+updated_at: "2026-12-16T20:52:14+07:00"
+updated_by: Codex
+device: "KN45N-RC14-UD"
+---
+
+# Giao diện các module hiện có
+
+Tại `9591329`, [CMake](../../CMakeLists.txt) cấu hình chương trình cho Pico W. Đọc cùng [luồng hai core](../architecture/SYSTEM.md). Không dùng giao diện thử làm đặc tả bắt buộc cho Task1–3 mới.
+
+## Bộ điều phối
+
+Đối chiếu [API](../../.mod/Task/task.h) và [cài đặt](../../.mod/Task/task.c).
+
+| Lời gọi | Điều kiện và kết quả |
+| --- | --- |
+| `task_request_start(task)` | IDLE nhận task, trả TASK_ACCEPTED và chuyển STARTING. Khi bận, cùng con trỏ trả TASK_ALREADY_ACTIVE, khác con trỏ trả TASK_BUSY. |
+| `task_request_stop()` | Chỉ chuyển STARTING hoặc RUNNING sang STOP_REQUESTED. Hàm không nhận mã lượt và không trả xác nhận hoàn tất. |
+| `task_try_commit(fn, state)` | Chỉ gọi fn khi RUNNING, trả trạng thái cho phép. |
+| `task_scheduler_step()` | STARTING chuyển RUNNING và gọi start. run_step trả false thì yêu cầu dừng. STOP_REQUESTED gọi begin_stop một lần, kể cả khi chưa start, rồi sang STOPPING. |
+| `stop_step()` | TASK_STOP_PENDING tiếp tục dọn. TASK_STOP_DONE xóa active và về IDLE. Lỗi chuyển STOP_FAULT, chặn nhận lượt mới. |
+
+## Task và driver
+
+- [Task1](../../.mod/Task1/task1.c) mở hai màn. `poll_frame()` đợi cả hai hoàn tất. Trạng thái âm hoặc vẫn chưa xong sau 33.333 µs dẫn đến lỗi. Khi dừng, `begin_stop()` gọi `ssd1308_close()` cho cả hai, `stop_step()` trả TASK_STOP_DONE. Màn có thể giữ một phần khung.
+- [SSD1308](../../.lib/SSD1308/ssd1308.h) nhận pixel qua `ssd1308_prepare()`, gửi bằng `ssd1308_submit()` và báo trạng thái qua `ssd1308_transfer_status()`. Kiểm tra [driver](../../.lib/SSD1308/ssd1308.c) trước khi đổi vòng đời DMA.
+- [Task2](../../.mod/Task2/task2.c) thử thời gian tối đa 1.000 ms. Task3 chưa có. Xem [kinh nghiệm dừng task](../knowledge/MEMORY.md#bài-học-từ-firmware-thử).
+
+Khi có module mới, bổ sung đường dẫn API, đầu vào, đầu ra, lỗi, chủ sở hữu tài nguyên và cách kiểm chứng theo [CODING](../conventions/CODING.md#module-api-và-dependency).

@@ -1,0 +1,76 @@
+---
+id: CTX-MGMT-PROGRESS-001
+title: "RBP_PicoW — Progress & Verification"
+version: "2.1.0"
+status: Active
+owner: Kn45nb
+language: vi
+category: Management
+updated_at: "2026-12-16T20:52:14+07:00"
+updated_by: Codex
+device: "KN45N-RC14-UD"
+---
+
+# Tiến độ và kiểm chứng
+
+Bước 5 của [Extended Core](../INDEX.md#extended-core). Sau khi đọc, mở [HANDOFF](../HANDOFF.md) và đối chiếu mốc bàn giao với Git. [Bản tiến độ ngày 13/12](../PROGRESS.md) còn ở đường dẫn cũ để bảo toàn lịch sử và liên kết ban đầu.
+
+## Tổng quan ngày 16/12/2026
+
+**Shared Project Context v2 đã hoàn tất trong checkout** `Menu-task-🤯` tại HEAD `9591329`. Đủ 6/6 tài liệu Extended Core. Các thay đổi v2 chưa commit.
+
+**Công việc firmware** đang ở bước thảo luận UX/UI menu Core 0. Mã vẫn chạy theo thiết kế thử hai OLED. Xem [hiện trạng và mục tiêu](../PROJECT.md) cùng [các lựa chọn còn mở](../management/BACKLOG.md).
+
+| Milestone | Phase | Trạng thái và điều kiện tiếp theo |
+| --- | --- | --- |
+| Firmware thử hai OLED | Tích hợp mã | Hoàn thành hợp nhất PR #3. Còn thiếu số đo thực tế trên Pico. |
+| Menu Core 0 | Thiết kế | Đang thảo luận. Cần chốt bố cục, chuyển động, font và cách báo trạng thái. |
+| Shared Project Context v1 | Bàn giao | Đã ghi vào Git tại `9591329`. |
+| Shared Project Context v2 | Hoàn tất local | Đã chuyển nguồn theo [INDEX](../INDEX.md#ánh-xạ-khi-chuyển-đổi). |
+| Đồng bộ v2 giữa các Device | Phát hành | Chưa xác minh trên máy khác. Cần duyệt commit và đồng bộ nhánh theo [quyền Git](../governance/PERMISSIONS.md#git-và-github). |
+
+**Bị chặn** chỉ dùng khi có trở ngại cụ thể khiến phần việc đã duyệt không thể tiếp tục. Ghi rõ nguyên nhân, phần bị ảnh hưởng và điều kiện gỡ chặn. Tại mốc 010, các tệp tiếp theo đang chờ duyệt riêng.
+
+## Trạng thái module
+
+| Thành phần | Đã có trong mã | Phần còn lại |
+| --- | --- | --- |
+| [Core 0](../../main.c) | Quét nút theo lịch 1 ms, A/B gọi Task1/2, ButtonC yêu cầu dừng, LED báo trạng thái. | Triển khai PIO + DMA và menu OLED riêng sau khi chốt thiết kế. |
+| [Bộ điều phối Core 1](../../.mod/Task/task.c) | Chạy từng bước của một task, đồng bộ bàn giao và dừng. | Xác định phản hồi trạng thái cho menu và yêu cầu ép dừng đúng lượt. |
+| [Task1](../../.mod/Task1/task1.c) và [Task2](../../.mod/Task2/task2.c) | Task1 thử hai màn DMA. Task2 thử thời gian tối đa 1.000 ms. | Chốt nội dung mới cho Task1–3 và điểm dừng an toàn từng task. Task3 chưa có trong mã. |
+| [SSD1308](../../.lib/SSD1308/ssd1308.c) | Truyền bất đồng bộ, theo dõi DMA và I²C, vẽ số giây. | Chốt cách dựng chữ và icon, xử lý lỗi từng màn, kiểm chứng trên bo. |
+
+Đã chốt menu vòng tròn, cuộn cố định 300 ms/mục, quy tắc nút và năm hiệu ứng. Xem [quyết định Core 0](../decisions/INDEX.md#đã-xác-nhận) và [ngưỡng Input](../decisions/ADR-0002.md#input-và-điều-hướng). Các thông số còn đề xuất cần được xác nhận trước khi triển khai.
+
+## Mốc trước khi tạo bộ nhớ
+
+| Ngày | Commit | Kết quả |
+| --- | --- | --- |
+| 08/12/2026 | `74acc57` | Thêm bộ điều phối vòng đời liên core. |
+| 08/12/2026 | `7ade33e`, `12f7b32` | Chuyển Task1 và Task2 sang vòng đời chung. |
+| 08/12/2026 | `f39f3a1`, `948989e` | Bổ sung DMA, vẽ giây và làm rõ hành vi hiển thị thử. |
+| 13/12/2026 | `44abe6e`, `5b8092b` | Hợp nhất PR #3 từ `2OLED` và thêm [tài liệu bàn giao](../../PROJECT_CONTEXT.md). |
+
+## Phiên thiết lập bộ nhớ · 2026-12-13 · KN45N-RC14-UD
+
+Lúc bắt đầu, checkout `Menu-task-🤯` sạch tại `5b8092b`. Các tham chiếu local `main`, `origin/main` và `origin/Menu-task-🤯` cùng mốc. Phiên này đã rà mã ứng dụng, driver, build, quy ước, tài liệu, lịch sử Git và hội thoại có sẵn. Kết quả gồm AGENTS và tám tài liệu gốc trong `.context/`, phân biệt firmware hiện có, yêu cầu menu và các phương án đề xuất. Commit `9591329` ghi nhận bộ nhớ dùng chung.
+
+## Chuyển đổi v2 · 2026-12-16 · KN45N-RC14-UD
+
+| Phê duyệt | Nhóm | Kết quả trong checkout |
+| --- | --- | --- |
+| 001–002 | Điều phối | [AGENTS](../../AGENTS.md) và [INDEX](../INDEX.md) quy định cách mở phiên, đọc tài liệu và phê duyệt. |
+| 003–005 | Governance | [Quyền](../governance/PERMISSIONS.md), [bảo mật](../governance/SECURITY.md) và [phạm vi truy cập](../governance/ACCESS_POLICY.md) dùng chung trên mọi Device. |
+| 006–008 | Conventions | [Quy trình](../conventions/WORKFLOW.md), [lập trình](../conventions/CODING.md) và [tài liệu](../conventions/DOCUMENTATION.md). Bảy quy ước C gốc đã được đối chiếu ở lượt 007. |
+| 009–010 | Extended Core | [PROJECT](../PROJECT.md) ghi kiến trúc và mục tiêu. Bản PROGRESS này chuyển lịch sử sang `management/`. |
+| 011–013 | Khởi động | HANDOFF hoàn tất 6/6, INDEX và AGENTS đồng bộ đường dẫn và chính sách đa Device. |
+| 014 và phần còn lại theo quyền một lần | Hoàn tất kiến trúc | Sửa liên kết PROJECT, chuyển nguồn theo [ánh xạ](../INDEX.md#ánh-xạ-khi-chuyển-đổi), thêm [luồng hệ thống](../architecture/SYSTEM.md), [module](../modules/INDEX.md), [ca kiểm thử](../verification/CORE0.md) và cập nhật bàn giao. |
+
+Giữ nguyên nội dung sáu bản lịch sử và bảy quy ước C. Kiểm tra metadata, ID, liên kết, heading và phạm vi thay đổi ở local. Quyền tự duyệt chỉ áp dụng cho đợt hoàn tất kiến trúc này.
+
+## Bằng chứng và giới hạn kiểm chứng
+
+- **Lịch sử build.** Bàn giao trước đây ghi nhận build thành công và thử một số ca vòng đời trên máy. Chưa xác nhận Device thực hiện và log từng ca. Xem [ghi nhớ kỹ thuật](../knowledge/MEMORY.md#sự-cố-và-bằng-chứng).
+- **Phiên tài liệu.** Ngày 13/12 và toàn bộ đợt chuyển đổi v2 tập trung vào tài liệu, trạng thái Git và đối chiếu mã. Chưa build lại, nạp hoặc đo trên Pico trong các lượt này.
+- **Sau triển khai.** Cần đo FPS và độ trễ nút, thử tràn bộ đệm, kiểm tra các ngưỡng nhấn, hủy B và xác minh hành vi dừng. Ghi kèm firmware, môi trường, điều kiện và kết quả từng phép thử theo [quy trình kiểm chứng](../conventions/WORKFLOW.md#thực-thi-và-kiểm-chứng).
+- **Khi đổi máy.** Xác minh branch, HEAD, thay đổi cục bộ và commit thực sự chứa tài liệu trên nhánh chia sẻ. Các tham chiếu remote trong checkout phản ánh lần cập nhật local gần nhất.

@@ -1,26 +1,78 @@
-# RBP_PicoW · Bản đồ dự án
+---
+id: CTX-PROJECT-001
+title: "RBP_PicoW — Project Overview"
+version: "2.0.1"
+status: Active
+owner: Kn45nb
+language: vi
+updated_at: "2026-12-16T20:52:14+07:00"
+updated_by: Codex
+device: "KN45N-RC14-UD"
+---
 
-Cập nhật 2026-12-13T22:58:00+07:00 · Device `KN45N-RC14-UD`
+# RBP_PicoW · Tổng quan dự án
 
-Firmware C cho Raspberry Pi Pico W (RP2040), tác giả @Kn45nb. Repo `Kn45nb/RBP_PicoW`. Mốc đối chiếu `5b8092b` gồm lần hợp nhất PR #3 từ `2OLED` tại `44abe6e` và tài liệu bàn giao. Xem [tiến độ](PROGRESS.md) để biết nhánh làm việc.
+`Kn45nb/RBP_PicoW` là dự án firmware C của @Kn45nb cho Raspberry Pi Pico W (RP2040). Mục tiêu là dùng Core 0 để người dùng duyệt menu và điều khiển tác vụ trên Core 1. Mỗi lần Core 1 chỉ chạy một task. Danh mục sẽ mở rộng từ Task1–3.
+
+Đây là bước 3 của [Extended Core](INDEX.md#extended-core). Sau khi đọc tổng quan, tiếp tục với [WORKFLOW](conventions/WORKFLOW.md), [PROGRESS](management/PROGRESS.md) và [HANDOFF](HANDOFF.md).
 
 ## Firmware tại mốc đối chiếu
 
-| Tệp | Vai trò |
+Mã nguồn được đối chiếu tại commit local `9591329` trên nhánh `Menu-task-🤯`. PR #3 từ `2OLED` đã hợp nhất tại `44abe6e`, tài liệu bàn giao cũ được thêm tại `5b8092b`. Mốc này mô tả mã trong checkout. Phiên bản đang chạy trên bo chưa được xác minh.
+
+[Luồng hiện tại](architecture/SYSTEM.md) · [Giao diện module](modules/INDEX.md)
+
+**Luồng hiện tại.** Core 0 đọc nút và gửi yêu cầu. Khi bộ điều phối nhận lệnh chạy, Core 0 đánh thức Core 1 qua semaphore. Core 1 thực hiện từng bước cho đến khi task tự kết thúc hoặc nhận yêu cầu dừng, thu hồi tài nguyên rồi trở về trạng thái chờ.
+
+| Thành phần | Trách nhiệm và giới hạn |
 | --- | --- |
-| [main.c](../main.c) | Core 0 quét GPIO mỗi 1 ms, điều khiển LED CYW43, gửi lệnh. Core 1 ngủ trên semaphore, thức dậy gọi bộ điều phối từng bước, nghỉ 50 µs giữa các bước còn việc. |
-| [task.h](../.mod/Task/task.h), [task.c](../.mod/Task/task.c) | Một `task_t` đang hoạt động, gồm bảng `task_ops_t` và trạng thái riêng. Critical section bảo vệ trạng thái và bàn giao ngắn qua `task_try_commit()`. |
-| [task1.c](../.mod/Task1/task1.c) | Thử hai OLED song song, hình vuông quay thuận 5 giây/vòng và bộ đếm giây. Hai cặp đệm DMA A/B. Lỗi một màn có thể kết thúc cả task. |
-| [task2.c](../.mod/Task2/task2.c) | Thử giữ lượt tối đa 1.000 ms, có thể dừng sớm. Task3 chưa có trong cây mã. |
-| [ssd1308.h](../.lib/SSD1308/ssd1308.h), [ssd1308.c](../.lib/SSD1308/ssd1308.c) | Driver có đường truyền chờ và bất đồng bộ. Task1 dùng open → prepare → submit → transfer_status → close. Font hiện có chữ số. |
-| [CMakeLists.txt](../CMakeLists.txt) | Target `main`, danh sách nguồn, đường dẫn header và liên kết SDK. Khi thêm module cần cập nhật khai báo build. |
+| [main.c](../main.c) | Core 0 quét GPIO theo lịch 1 ms và điều khiển LED CYW43. Core 1 chờ semaphore khi rảnh, nghỉ 50 µs giữa các bước còn việc. |
+| [task.h](../.mod/Task/task.h) và [task.c](../.mod/Task/task.c) | Mỗi `task_t` ghép bảng hàm `task_ops_t` với trạng thái riêng. Critical section bảo vệ trạng thái dùng chung. `task_try_commit()` chỉ cho phép bàn giao ngắn khi đang chạy. |
+| [Task1](../.mod/Task1/task1.c) | Dựng hình vuông quay thuận chiều kim đồng hồ 5 giây/vòng trên OLED 1 và bộ đếm giây trên OLED 2. Truyền song song bằng hai kênh DMA, luân phiên hai cặp đệm A/B theo lịch 30 Hz. Lỗi mở hoặc truyền ở một màn có thể kết thúc cả task. |
+| [Task2](../.mod/Task2/task2.c) | Thử thời gian một lượt tối đa 1.000 ms, có thể dừng sớm. Task3 chưa có trong cây mã ứng dụng. |
+| [ssd1308.h](../.lib/SSD1308/ssd1308.h) và [ssd1308.c](../.lib/SSD1308/ssd1308.c) | Driver cung cấp đường truyền chờ và bất đồng bộ. Task1 mở bus bằng `ssd1308_open()`, lặp chuẩn bị, gửi và kiểm tra truyền, rồi gọi `ssd1308_close()` khi dừng. Font hiện có các chữ số. |
 
-Nút kéo lên, nhấn mức thấp. A GP10 và B GP11 gọi trực tiếp Task1/2, khóa riêng 500 ms. ButtonC GP12 dừng sau 5 ms ổn định và cần nhả ổn định 5 ms. A+B cùng lượt quét báo 3 nháy, chọn task khác khi bận báo 2 nháy. LED thường 1 Hz, nháy nhanh sáng 100 ms và nghỉ 100 ms giữa các nháy.
+### Phần cứng và tín hiệu
 
-Hai SSD1308 128 × 64 đơn sắc, cùng địa chỉ 7 bit `0x3C`, bus 400 kHz. OLED 1 dùng I²C0 GP4/GP5, OLED 2 dùng I²C1 GP6/GP7 theo thứ tự SDA/SCL. Một ảnh 1.024 byte, 8 trang. Xem [README](../README.md) về đấu nối và build.
+| Thiết bị | Kết nối | Hành vi hiện tại |
+| --- | --- | --- |
+| A và B | GP10 và GP11, kéo lên, nhấn mức thấp | Gọi trực tiếp Task1 và Task2, khóa riêng 500 ms. |
+| ButtonC | GP12, kéo lên, nhấn mức thấp | Yêu cầu dừng sau 5 ms nhấn ổn định. Cần nhả ổn định 5 ms để nhận lần tiếp theo. |
+| LED onboard | CYW43 | Nhịp thường 1 Hz. A+B cùng lượt quét báo 3 nháy nhanh, chọn task khác khi bận báo 2 nháy. Mỗi nháy sáng 100 ms, nghỉ 100 ms giữa hai nháy. |
+| OLED 1 | I²C0, SDA GP4, SCL GP5 | SSD1308 128 × 64, địa chỉ 7 bit `0x3C`, 400 kHz. |
+| OLED 2 | I²C1, SDA GP6, SCL GP7 | Cùng loại, địa chỉ và tốc độ với OLED 1 trên bus độc lập. |
+
+Mỗi ảnh đơn sắc gồm 8 trang, tổng cộng 1.024 byte dữ liệu pixel. Chỉ ghi lại đệm truyền sau khi DMA ngừng đọc. Khi dừng nhanh, Task1 hủy truyền và trả kênh, OLED có thể giữ một phần khung cuối. Bộ điều phối chỉ về `IDLE` sau `TASK_STOP_DONE`. Trạng thái `STOP_FAULT` chặn lượt mới khi chưa xác nhận dọn xong.
 
 ## Đích phát triển
 
-Core 0 quản lý menu mặc định và OLED riêng, nhận A/B/C qua PIO + DMA, gửi yêu cầu cho Core 1. Danh mục dự kiến mở rộng từ Task1–3. Nội dung task sẽ viết mới. Xem [quyết định](DECISIONS.md) và [bàn giao](HANDOFF.md). [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) lưu giai đoạn trước, gồm đề xuất bàn giao OLED đã bị thay thế.
+### Quyết định đã chốt
 
-Mã dự án theo [LICENSE](../LICENSE), các thành phần SDK có giấy phép riêng.
+| Phạm vi | Hành vi mục tiêu |
+| --- | --- |
+| Core 0 | Khởi động vào menu, sở hữu OLED riêng và tiếp tục nhận nút khi Core 1 bận. PIO + DMA lấy mẫu A/B/C. Dựng và truyền Full Frame liên tục ở mục tiêu 30 FPS. |
+| Điều hướng | A/C đi trái/phải theo vòng tròn, giữ để cuộn 300 ms/mục. B chọn hoặc yêu cầu dừng. A+C cùng giữ đủ 100 ms chọn Sleeping. Xem [điều kiện và ngưỡng chính xác](decisions/ADR-0002.md#input-và-điều-hướng). |
+| Giao diện | Mỗi mục có icon và mô tả ngắn. Hiệu ứng gồm trượt ngang, phóng to mục chọn, icon động, chữ chạy khi quá dài và đảo màu xác nhận. Chọn task khác khi bận sẽ hiện `!` giữa màn hình. |
+| Core 1 | Viết mới nội dung task và cách gọi. Chỉ nhận task tiếp theo khi lượt trước đã kết thúc và trả tài nguyên an toàn. Mỗi task chịu trách nhiệm về quy trình dừng của mình. |
+
+Quyền sở hữu OLED riêng của Core 0 thay thế ý tưởng bàn giao màn menu cho Task1 trong [tài liệu lịch sử](../PROJECT_CONTEXT.md). Task1 dùng một màn khác là ví dụ. Xem [quyết định thiết kế](decisions/INDEX.md#đã-xác-nhận).
+
+### Giới hạn và vấn đề đang thảo luận
+
+- **Giao tiếp liên core.** API hiện tại chưa cung cấp đầy đủ trạng thái cho menu hoặc lệnh ép dừng riêng. Cần phân biệt gửi yêu cầu dừng với xác nhận đã dừng, tránh hủy nhầm lượt chạy.
+- **Input và hiển thị.** Lịch 30 FPS tương ứng khoảng 33,33 ms/khung. Cần đo trên Pico khi triển khai. Tần số PIO, kích thước vòng đệm, cách xử lý tràn, phân bổ bus và đệm DMA cho menu vẫn là [đề xuất](decisions/INDEX.md#còn-ở-mức-đề-xuất).
+- **UX/UI và task.** Cần chốt bố cục, font, ngôn ngữ, bitmap, chuyển cảnh, hành vi Sleeping, nội dung Task1–3 và cách ép dừng từng task có sử dụng RAM, DMA hoặc lưu trữ ngoài. Xem [các việc còn mở](management/BACKLOG.md).
+- **Mở rộng.** Khi thêm module, xác định giao diện, chủ sở hữu tài nguyên, điểm dừng và cách kiểm thử. Đối chiếu [quy ước lập trình](conventions/CODING.md#module-api-và-dependency) và cập nhật nguồn, đường dẫn header, thư viện liên kết trong [CMakeLists.txt](../CMakeLists.txt) theo phạm vi đã duyệt.
+
+## Công cụ và kiểm chứng
+
+Target `main` dùng board `pico_w` và [Pico SDK 2.3.1](../pico-sdk-master/pico_sdk_version.cmake) trong repo. Bộ công cụ build offline Windows x64 theo dự án gồm Arm GNU Toolchain 15.3.rel2, CMake 4.5.1, Ninja 1.13.2, Python 3, pioasm và picotool 2.3.1. Thư mục `.tool/` và cache build được chuẩn bị riêng trên từng máy. Xem [môi trường build](devices/KN45N-RC14-UD.md#môi-trường-build).
+
+Từ gốc checkout, [build-offline.cmd](../build-offline.cmd) hỗ trợ hai chế độ.
+
+| Lệnh PowerShell | Kết quả cần kiểm tra |
+| --- | --- |
+| `.\build-offline.cmd check` | Biên dịch và liên kết thành `build-offline/main.elf`. UF2 có sẵn có thể thuộc lần build trước. |
+| `.\build-offline.cmd` | Sau khi build và chuyển đổi thành công, xuất `build-offline/main.uf2`. |
+
+Xem [README](../README.md) về đấu nối, build và nạp. Đối chiếu [kinh nghiệm và sự cố](knowledge/MEMORY.md#sự-cố-và-bằng-chứng) khi kiểm tra lỗi. Mã của Kn45nb theo [RBP_PicoW Noncommercial License 1.0](../LICENSE). SDK và các thành phần bên thứ ba áp dụng giấy phép riêng.

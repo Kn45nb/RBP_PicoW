@@ -1,4 +1,19 @@
+---
+id: CTX-HIST-MEMORY-001
+title: "MEMORY · Bản gốc ngày 13/12/2026"
+version: "2.0.0"
+status: Archived
+owner: Kn45nb
+language: vi
+category: History
+updated_at: "2026-12-16T20:52:14+07:00"
+updated_by: Codex
+device: "KN45N-RC14-UD"
+---
+
 # Ghi nhớ khi làm việc với Kn45nb
+
+> Bản lịch sử ngày 13/12/2026, giữ tại đường dẫn cũ để đối chiếu. Từ 16/12/2026, dùng [nguồn kế nhiệm](knowledge/MEMORY.md) theo [ánh xạ v2](INDEX.md#ánh-xạ-khi-chuyển-đổi). Các hướng dẫn và liên kết bên dưới phản ánh thời điểm ghi ban đầu.
 
 Cập nhật 2026-12-13T22:58:00+07:00 · Device `KN45N-RC14-UD`
 
