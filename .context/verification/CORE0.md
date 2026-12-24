@@ -1,12 +1,12 @@
 ---
 id: CTX-VER-CORE0-001
 title: "Kế hoạch kiểm thử menu Core 0"
-version: "2.0.0"
+version: "2.1.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Verification
-updated_at: "2026-12-16T20:52:14+07:00"
+updated_at: "2026-12-24T21:53:10+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -36,3 +36,16 @@ Trường hợp A/C bắt đầu ở 2.950 ms của B, task kết thúc khi gi�
 3. Xác minh thời điểm DMA ngừng đọc trước khi ghi lại đệm và thu hồi kênh. Thử lỗi bus và ép dừng sau khi có quy trình an toàn riêng cho từng task. Chưa có tiêu chí phục hồi hoặc giới hạn độ trễ được chốt.
 
 Phân biệt kiểm thử logic, build ELF, tạo UF2 và đo trên Pico. Xem [môi trường build](../devices/KN45N-RC14-UD.md#môi-trường-build).
+
+## Ca bổ sung sau Q&A ngày 24/12/2026
+
+Chưa chạy. Đối chiếu [bố cục](../decisions/ADR-0004.md) và [ép hủy](../decisions/ADR-0005.md) sau khi có firmware.
+
+| Ca | Kích thích và tiêu chí |
+| --- | --- |
+| UI-01 | Chạy T1, xem T2. H1 có icon và mã T1, không có nhãn chữ hoặc số thứ tự menu. Body hiện T2, icon 40 × 40 chạm trái, hở trên dưới và viền bốn góc. Kiểm tra Title căn giữa, phân cách, mô tả căn trái. |
+| UI-02 | Thử Title 9/10/11, từng dòng mô tả 12/13/14 ký tự và dòng thứ tư, Runtime Data 19/20/21 ký tự. Tại giới hạn phải đọc đủ, không cuộn chữ, giữ kiểu viết hoa. Vượt giới hạn không được tràn bộ đệm hoặc lấn vùng bên cạnh. Chờ chốt cách báo lỗi. |
+| UI-03 | Đổi liên tục hai chuỗi khác độ dài, đổi lượt chạy và duyệt mục khác. Kiểm tra Footer một dòng, không ghép hai bản dữ liệu hay gán nhầm lượt. Chờ chốt ưu tiên nội dung và thời gian lưu. |
+| UI-04 | Khi phát triển H2, kiểm tra luân phiên Pin, Wi-Fi, Bluetooth dạng icon và Time, không ghi đè H1. |
+| RUN-02 | So sánh B ngắn đúng mục với B giữ trên 3.000 ms ở mục khác. Chỉ ép hủy có hoạt ảnh tiến trình H1. Xác nhận không phát lệnh trùng khi nhả. |
+| RUN-03 | Mô phỏng task không chịu dừng, DMA còn bận hoặc ghi dở bằng dữ liệu thử. Xác minh yêu cầu buộc dừng đúng lượt, menu tiếp tục phản hồi và chặn lượt mới khi chưa xác nhận phục hồi. Chờ chốt phương pháp phục hồi trước khi thử trên bo. |

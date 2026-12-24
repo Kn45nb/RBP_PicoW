@@ -1,12 +1,12 @@
 ---
 id: CTX-MGMT-PROGRESS-001
 title: "RBP_PicoW — Progress & Verification"
-version: "2.1.0"
+version: "2.2.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Management
-updated_at: "2026-12-16T20:52:14+07:00"
+updated_at: "2026-12-24T21:53:10+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -14,6 +14,13 @@ device: "KN45N-RC14-UD"
 # Tiến độ và kiểm chứng
 
 Bước 5 của [Extended Core](../INDEX.md#extended-core). Sau khi đọc, mở [HANDOFF](../HANDOFF.md) và đối chiếu mốc bàn giao với Git. [Bản tiến độ ngày 13/12](../PROGRESS.md) còn ở đường dẫn cũ để bảo toàn lịch sử và liên kết ban đầu.
+
+## Phiên 24/12/2026 · KN45N-RC14-UD
+
+- Mở đủ 6/6 Extended Core tại nhánh `Menu-task-🤯`, working tree đầu phiên sạch. Commit `0221dba` đã ghi Context v2 và AGENTS. So với `9591329`, không có thay đổi trong main.c, .mod, .lib và CMakeLists.txt. Tham chiếu upstream local cùng mốc, chưa xác minh GitHub hay máy khác.
+- Đối chiếu mã quét GPIO, scheduler, Task1, Task2 và SSD1308. Đầu phiên kiểm tra 329 lượt đường dẫn nội bộ trong 22 tài liệu Active gồm AGENTS, không thấy thiếu đích. Đây là kết quả trước đợt ghi 015–027.
+- Q&A chốt [bố cục, icon, text](../decisions/ADR-0004.md) và [Runtime Data, ép hủy](../decisions/ADR-0005.md). Bước tiếp theo là animation icon, viền và cách tích hợp TaskTemplate. Xem [bàn giao](../HANDOFF.md).
+- Kn45nb duyệt 015–027 cho 13 tài liệu local. Phiên này không viết firmware, build, nạp hay đo trên bo. Các mục bên dưới ghi lại trạng thái lịch sử tại thời điểm tương ứng.
 
 ## Tổng quan ngày 16/12/2026
 
@@ -32,6 +39,8 @@ Bước 5 của [Extended Core](../INDEX.md#extended-core). Sau khi đọc, mở
 **Bị chặn** chỉ dùng khi có trở ngại cụ thể khiến phần việc đã duyệt không thể tiếp tục. Ghi rõ nguyên nhân, phần bị ảnh hưởng và điều kiện gỡ chặn. Tại mốc 010, các tệp tiếp theo đang chờ duyệt riêng.
 
 ## Trạng thái module
+
+Bảng dưới ghi nhận ngày 16/12. Mã ứng dụng vẫn giữ nguyên tại `0221dba`. Phần thiết kế mới theo hai ADR ngày 24/12.
 
 | Thành phần | Đã có trong mã | Phần còn lại |
 | --- | --- | --- |

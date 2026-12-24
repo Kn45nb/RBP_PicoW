@@ -1,12 +1,12 @@
 ---
 id: CTX-MOD-INDEX-001
 title: "Giao diện các module hiện có"
-version: "2.0.0"
+version: "2.1.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Modules
-updated_at: "2026-12-16T20:52:14+07:00"
+updated_at: "2026-12-24T21:52:24+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -34,3 +34,9 @@ Tại `9591329`, [CMake](../../CMakeLists.txt) cấu hình chương trình cho P
 - [Task2](../../.mod/Task2/task2.c) thử thời gian tối đa 1.000 ms. Task3 chưa có. Xem [kinh nghiệm dừng task](../knowledge/MEMORY.md#bài-học-từ-firmware-thử).
 
 Khi có module mới, bổ sung đường dẫn API, đầu vào, đầu ra, lỗi, chủ sở hữu tài nguyên và cách kiểm chứng theo [CODING](../conventions/CODING.md#module-api-và-dependency).
+
+## TaskTemplate
+
+Kế hoạch ngày 24/12/2026, chưa tạo mã. Kn45nb muốn có task mẫu để nhân bản, với [giới hạn text](../decisions/ADR-0004.md#giới-hạn-text) ghi ngay tại khai báo. Mẫu cần minh họa thông tin menu, icon, thực thi, [Runtime Data và xử lý dừng](../decisions/ADR-0005.md).
+
+Đề xuất đặt trong `.mod/TaskTemplate/` với `task_template.h` cho giao diện, `task_template.c` cho dữ liệu và vòng đời, `task_template_icon.h` cho bitmap. Cân nhắc dùng hằng chung, kiểm tra chuỗi tĩnh khi biên dịch và giới hạn dữ liệu lúc chạy. Tên tệp, API và cách đưa mẫu vào menu chờ [Q&A](../management/BACKLOG.md).

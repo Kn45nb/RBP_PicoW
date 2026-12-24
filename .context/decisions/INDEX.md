@@ -1,19 +1,19 @@
 ---
 id: CTX-DEC-INDEX-001
 title: "Quyết định thiết kế"
-version: "2.0.0"
+version: "2.1.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Decisions
-updated_at: "2026-12-16T20:52:14+07:00"
+updated_at: "2026-12-24T21:52:24+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
 
 # Quyết định thiết kế
 
-Nguồn ban đầu là [trao đổi đã ghi ngày 13/12/2026](../DECISIONS.md). Các ADR dưới đây ghi yêu cầu cho firmware mới. Đối chiếu [mã hiện hành](../architecture/SYSTEM.md) trước khi kết luận một chức năng đã chạy.
+Nguồn gồm Q&A ngày 24/12/2026 và [trao đổi đã ghi ngày 13/12/2026](../DECISIONS.md). Các ADR dưới đây ghi yêu cầu cho firmware mới. Đối chiếu [mã hiện hành](../architecture/SYSTEM.md) trước khi kết luận một chức năng đã chạy.
 
 ## Đã xác nhận
 
@@ -22,6 +22,8 @@ Nguồn ban đầu là [trao đổi đã ghi ngày 13/12/2026](../DECISIONS.md).
 | [0001](ADR-0001.md) | Menu Core 0, OLED và phân công Core 1 | Đã chốt yêu cầu |
 | [0002](ADR-0002.md) | Nút, ngưỡng thời gian và yêu cầu dừng | Đã chốt hành vi trong bảng |
 | [0003](ADR-0003.md) | Chính sách quyền đa Device | Áp dụng theo 003 + B |
+| [0004](ADR-0004.md) | Split Layout, icon, font và giới hạn text | Thay yêu cầu chữ chạy trong ADR-0001 |
+| [0005](ADR-0005.md) | Runtime Data, hủy an toàn và ép hủy | Bổ sung ADR-0002, cơ chế phục hồi còn mở |
 
 ## Đề xuất đã được thay thế
 
