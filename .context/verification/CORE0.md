@@ -1,12 +1,12 @@
 ---
 id: CTX-VER-CORE0-001
 title: "Kế hoạch kiểm thử menu Core 0"
-version: "2.1.0"
+version: "2.2.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Verification
-updated_at: "2026-12-24T21:53:10+07:00"
+updated_at: "2026-12-26T22:05:00+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -22,12 +22,12 @@ device: "KN45N-RC14-UD"
 | IN-01 | Nhả từng nút sau 99, 100, 3.000 và 3.001 ms | Lần lượt bỏ qua, ngắn, ngắn, giữ. Nhả sau giữ không phát thêm lệnh ngắn. |
 | IN-02 | A tại đầu, C tại cuối, giữ qua nhiều mục | Vòng qua biên, cuộn 300 ms/mục khi giữ và dừng khi nhả. |
 | IN-03 | A và C chồng 99 rồi 100 ms trong hai ca riêng | Ca đầu chưa chọn Sleeping. Ca sau chọn một lần và tiêu thụ tổ hợp. |
-| IN-04 | Khi rảnh nhấn B ngắn, sau đó thử lại ở cùng task và ở mục khác khi đang bận | Gửi chạy khi rảnh. Khi bận, đúng mục yêu cầu dừng an toàn, khác mục hiện `!` giữa màn và không đổi task. |
+| IN-04 | Khi rảnh nhấn B ngắn, sau đó thử lại ở cùng task và ở mục khác khi đang bận | Gửi chạy khi rảnh. Khi bận, đúng mục yêu cầu dừng an toàn, khác mục nháy `!` ba lần trên H1 và không đổi task. |
 | IN-05 | Giữ B trên 3.000 ms khi đang xem mục khác | Một yêu cầu ép dừng cho task đang chạy. Không phát thêm lệnh khi nhả. |
 | IN-06 | A hoặc C hợp lệ khi B còn chờ | Điều hướng và hủy B. Giữ tiếp hoặc nhả B không gửi lệnh muộn. |
 | RUN-01 | Yêu cầu chạy trong lúc dọn tài nguyên hoặc khi dọn lỗi | Chặn lượt mới cho đến khi xác nhận an toàn. |
 
-Trường hợp A/C bắt đầu ở 2.950 ms của B, task kết thúc khi giữ B, B giữ khi rảnh và input trong chuyển cảnh cần [chốt hành vi](../management/BACKLOG.md#cần-làm-rõ-trước-triển-khai) trước khi đánh giá.
+Trường hợp A/C bắt đầu ở 2.950 ms của B, task kết thúc khi giữ B, B giữ khi rảnh và B trong chuyển cảnh cần [chốt hành vi](../management/BACKLOG.md#cần-làm-rõ-trước-triển-khai) trước khi đánh giá.
 
 ## Đo trên bo
 
@@ -49,3 +49,17 @@ Chưa chạy. Đối chiếu [bố cục](../decisions/ADR-0004.md) và [ép h�
 | UI-04 | Khi phát triển H2, kiểm tra luân phiên Pin, Wi-Fi, Bluetooth dạng icon và Time, không ghi đè H1. |
 | RUN-02 | So sánh B ngắn đúng mục với B giữ trên 3.000 ms ở mục khác. Chỉ ép hủy có hoạt ảnh tiến trình H1. Xác nhận không phát lệnh trùng khi nhả. |
 | RUN-03 | Mô phỏng task không chịu dừng, DMA còn bận hoặc ghi dở bằng dữ liệu thử. Xác minh yêu cầu buộc dừng đúng lượt, menu tiếp tục phản hồi và chặn lượt mới khi chưa xác nhận phục hồi. Chờ chốt phương pháp phục hồi trước khi thử trên bo. |
+
+## Animation và H1 ngày 26/12/2026
+
+Các ca dưới đây chưa chạy. Đối chiếu [ADR-0006](../decisions/ADR-0006.md) và [ADR-0007](../decisions/ADR-0007.md). Với menu chỉ có Task0, cần mô phỏng thêm mục ở mức kiểm thử hoặc chờ đủ mục để thử chuyển cảnh và Busy. Không đưa TaskTemplate vào menu.
+
+| Ca | Thao tác và kết quả cần kiểm tra |
+| --- | --- |
+| AN-01 | Thử từng mode icon và chính sách quay lại mục khi Core 1 rảnh và bận. Viền bốn góc đứng yên, hình không lấn text. |
+| AN-02 | Chuyển mục cả hai chiều. Đo thời gian 200 ms, chỉ icon trượt và thu phóng, chữ đổi tại mốc 100 ms. Đổi hướng giữa chừng phải nhận ngay, không phát lại chuyển cảnh cũ. |
+| AN-03 | B ngắn chạy và hủy thường. Kiểm tra hiệu ứng 167 ms, 40 → 36 → 40 px quanh tâm, không đảo màu, không trì hoãn lệnh. A/C hợp lệ ngắt hiệu ứng ngay. |
+| H1-01 | Mô phỏng Starting, Running, Stopping, Stop Fault. Đối chiếu lần lượt ▶, vòng khuyết 1 vòng/giây, ■ và × kèm mã lỗi. Mã task phải đúng lượt. |
+| H1-02 | B ngắn ở mục khác khi bận. Đếm ba lần nháy ! trên H1, không nhấn icon hay đổi task. B giữ vượt ngưỡng vẫn yêu cầu ép hủy đúng lượt. Chưa dùng 600 ms hoặc ưu tiên H1 làm tiêu chí đạt. |
+
+Ghi riêng mốc lệnh, thời gian render và khung hoàn tất trên OLED. Đánh giá độ mượt khi ngắt chuyển cảnh. Chưa chốt dung sai thời gian.

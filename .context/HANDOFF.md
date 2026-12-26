@@ -1,11 +1,11 @@
 ---
 id: CTX-HANDOFF-001
 title: "RBP_PicoW — Session Handoff"
-version: "2.2.0"
+version: "2.3.0"
 status: Active
 owner: Kn45nb
 language: vi
-updated_at: "2026-12-24T21:53:10+07:00"
+updated_at: "2026-12-26T22:05:00+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -18,7 +18,7 @@ device: "KN45N-RC14-UD"
 
 1. Đọc [AGENTS](../AGENTS.md) → [INDEX](INDEX.md#extended-core) → [PROJECT](PROJECT.md) → [WORKFLOW](conventions/WORKFLOW.md) → [PROGRESS v2](management/PROGRESS.md) → HANDOFF. Sau đó tra [ánh xạ nguồn](INDEX.md#ánh-xạ-khi-chuyển-đổi) nếu gặp đường dẫn cũ.
 2. Xác định gốc dự án và [Device](devices/INDEX.md#nhận-diện-khi-chuyển-máy). Máy ghi bàn giao là `KN45N-RC14-UD`. Bí danh `Device-L` chưa được xác nhận. Chỉ thao tác trong checkout, ưu tiên đường dẫn tương đối.
-3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 24/12/2026, HEAD `Menu-task-🤯` tại `0221dba` đã chứa Context v2. Đợt cập nhật 015–027 nằm trong working tree local lúc bàn giao, chưa commit. Chưa xác minh GitHub hoặc máy khác.
+3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 26/12/2026, nhánh `Menu-task-🤯` tại `9098908` đã chứa đợt 015–027. Đợt 028–040 mới lưu local, chưa commit lúc bàn giao. Chưa xác minh GitHub hoặc máy khác.
 
 ## Đã có gì
 
@@ -34,16 +34,18 @@ device: "KN45N-RC14-UD"
 - **Core 0** sở hữu OLED menu 128 × 64 riêng, nhận nút qua PIO + DMA, dựng và truyền Full Frame liên tục với mục tiêu 30 FPS kể cả khi Core 1 bận. Ý tưởng bàn giao OLED cho Task1 trong [tài liệu lịch sử](../PROJECT_CONTEXT.md) đã được thay thế.
 - **Menu** theo [ADR-0004](decisions/ADR-0004.md). H1 cho task đang chạy, H2 dành cho thông tin hệ thống sau này, Body cho mục đang xem, Footer một dòng. Icon vuông 40 × 40 viền bốn góc. Text English tĩnh, giới hạn 10 / 3 × 13 / 20 ký tự. Thông số menu dùng `// Hằng/Biến`.
 - **Input** bỏ qua dưới 100 ms, xử lý nhấn ngắn khi nhả từ 100 đến hết 3.000 ms, nhấn giữ khi trên 3.000 ms. A/C trái/phải, giữ tự cuộn 300 ms/mục. A+C đồng thời ít nhất 100 ms chọn Sleeping.
-- **B** ngắn chạy mục chọn khi rảnh, yêu cầu hủy an toàn tại đúng task đang chạy, báo `!` giữa màn khi chọn mục khác lúc bận. B giữ yêu cầu ép dừng task đang chạy ở mọi vị trí. A/C hợp lệ khi B còn chờ phải hủy thao tác B và điều hướng, tránh lệnh muộn. Xem [quyết định Input](decisions/ADR-0002.md#input-và-điều-hướng).
+- **B** ngắn chạy mục chọn khi rảnh, yêu cầu hủy an toàn tại đúng task đang chạy, nháy `!` ba lần trên H1 khi chọn mục khác lúc bận. B giữ yêu cầu ép dừng task đang chạy ở mọi vị trí. A/C hợp lệ khi B còn chờ phải hủy thao tác B và điều hướng, tránh lệnh muộn. Xem [quyết định Input](decisions/ADR-0002.md#input-và-điều-hướng).
 - **Core 1** chạy một task mỗi lượt, cung cấp Runtime Data. [ADR-0005](decisions/ADR-0005.md) cho phép ép hủy dù có thể hỏng dữ liệu. Vẫn phải xác minh tài nguyên sẵn sàng trước lượt mới. Cơ chế phục hồi chưa chốt.
 
 ## Điểm dừng
 
 ### Tiếp tục UX/UI Core 0
 
-Mở [ba câu hỏi kế tiếp](management/BACKLOG.md#tiếp-tục-ngay--thảo-luận-uxui-core-0). Bắt đầu với animation icon, tiếp đến chuyển động viền và cách tích hợp [TaskTemplate](modules/INDEX.md#tasktemplate). A5 + B3 + C3 là khuyến nghị chưa xác nhận. Tiếp tục thảo luận, chưa chuyển sang viết C.
+Mở [việc tiếp theo](management/BACKLOG.md#tiếp-tục-ngay--thảo-luận-uxui-core-0). Hỏi về thời lượng Busy (đề xuất 600 ms) và [ưu tiên H1](decisions/ADR-0007.md#chưa-chốt), sau đó thảo luận Footer và Runtime Data. Giữ B trên 3.000 ms ép hủy từ mọi mục vẫn có hiệu lực.
 
-Sau đó xử lý ưu tiên Footer, phản hồi Core 1, xung đột B với A/C ở ngưỡng giữ, tràn DMA, Sleeping và cách phục hồi khi ép hủy. Xem [luồng hai core](architecture/SYSTEM.md) và [kế hoạch thử](verification/CORE0.md). Phiên 24/12 chỉ đối chiếu mã, thảo luận và cập nhật tài liệu.
+Giữ [chuyển mục 200 ms](decisions/ADR-0006.md), viền cố định và [Press Animation 167 ms](decisions/ADR-0007.md) thay đảo màu. [TaskTemplate](modules/INDEX.md#tasktemplate) chỉ làm mẫu, Task0 chạy như task thường. Tiếp tục Q&A, chưa viết C.
+
+Còn mở phản hồi Core 1, xung đột B với A/C ở ngưỡng giữ, tràn DMA, Sleeping và cách phục hồi khi ép hủy. Xem [luồng hai core](architecture/SYSTEM.md) và [kế hoạch thử](verification/CORE0.md).
 
 ### Đồng bộ tài liệu
 

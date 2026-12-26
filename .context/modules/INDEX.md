@@ -1,12 +1,12 @@
 ---
 id: CTX-MOD-INDEX-001
 title: "Giao diện các module hiện có"
-version: "2.1.0"
+version: "2.2.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Modules
-updated_at: "2026-12-24T21:52:24+07:00"
+updated_at: "2026-12-26T22:04:59+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -39,4 +39,10 @@ Khi có module mới, bổ sung đường dẫn API, đầu vào, đầu ra, l�
 
 Kế hoạch ngày 24/12/2026, chưa tạo mã. Kn45nb muốn có task mẫu để nhân bản, với [giới hạn text](../decisions/ADR-0004.md#giới-hạn-text) ghi ngay tại khai báo. Mẫu cần minh họa thông tin menu, icon, thực thi, [Runtime Data và xử lý dừng](../decisions/ADR-0005.md).
 
-Đề xuất đặt trong `.mod/TaskTemplate/` với `task_template.h` cho giao diện, `task_template.c` cho dữ liệu và vòng đời, `task_template_icon.h` cho bitmap. Cân nhắc dùng hằng chung, kiểm tra chuỗi tĩnh khi biên dịch và giới hạn dữ liệu lúc chạy. Tên tệp, API và cách đưa mẫu vào menu chờ [Q&A](../management/BACKLOG.md).
+Đề xuất đặt trong `.mod/TaskTemplate/` với `task_template.h` cho giao diện, `task_template.c` cho dữ liệu và vòng đời, `task_template_icon.h` cho bitmap. Cân nhắc dùng hằng chung, kiểm tra chuỗi tĩnh khi biên dịch và giới hạn dữ liệu lúc chạy. Tên tệp và API còn chờ [Q&A](../management/BACKLOG.md).
+
+### Phạm vi đợt đầu ngày 26/12/2026
+
+- C1: TaskTemplate chỉ làm mẫu để nhân bản, không đăng ký vào menu và không chạy trên Core 1. Mẫu dự kiến minh họa [cấu hình icon](../decisions/ADR-0006.md), text, Runtime Data và cách dừng.
+- Task0 (Demo) xuất hiện trong menu và chạy như task thông thường trên Core 1 để kiểm thử các tính năng, gồm [phản hồi H1](../decisions/ADR-0007.md). Logic demo và bitmap sẽ thiết kế sau.
+- Chỉ dự kiến tạo hai module trên ở đợt đầu. Chưa tạo mã hoặc quyết định cách xử lý Task1 và Task2 hiện hữu.
