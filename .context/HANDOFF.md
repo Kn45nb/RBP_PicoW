@@ -1,24 +1,24 @@
 ---
 id: CTX-HANDOFF-001
 title: "RBP_PicoW — Session Handoff"
-version: "2.4.0"
+version: "2.5.0"
 status: Active
 owner: Kn45nb
 language: vi
-updated_at: "2026-12-28T22:55:38+07:00"
+updated_at: "2026-12-29T05:31:18+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # Bàn giao cho phiên tiếp theo
 
-Khi nhận `Context Resume`, kiểm tra checkout rồi tiếp tục [câu 2 về Stack](#điểm-dừng). UX/UI đang tạm dừng.
+Khi nhận `Context Resume`, kiểm tra checkout rồi tiếp tục [câu 50 về Task0](#điểm-dừng). Đã ghi đến câu 49.
 
 ## Mở checkout
 
 1. Đọc [AGENTS](../AGENTS.md) → [INDEX](INDEX.md#extended-core) → [PROJECT](PROJECT.md) → [WORKFLOW](conventions/WORKFLOW.md) → [PROGRESS v2](management/PROGRESS.md) → HANDOFF. Sau đó tra [ánh xạ nguồn](INDEX.md#ánh-xạ-khi-chuyển-đổi) nếu gặp đường dẫn cũ.
-2. Xác định gốc dự án và [Device](devices/INDEX.md#nhận-diện-khi-chuyển-máy). Máy ghi bàn giao là `KN45N-RC14-UD`. Bí danh `Device-L` chưa được xác nhận. Chỉ thao tác trong checkout, ưu tiên đường dẫn tương đối.
-3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 28/12/2026, nhánh `Menu-task-🤯` tại `48d1cda` đã chứa 028–040. Đợt 041–051 lưu local, chưa commit tại lúc bàn giao. Chưa xác minh GitHub hoặc máy khác.
+2. Xác định gốc dự án và [Device](devices/INDEX.md#nhận-diện-khi-chuyển-máy). Máy ghi bàn giao là `KN45N-B550-ARP`, chưa có hồ sơ riêng. Bí danh `Device-L` chưa được xác nhận. Chỉ thao tác trong checkout, ưu tiên đường dẫn tương đối.
+3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 29/12/2026, nhánh `Menu-task-🤯` tại `cde01ee` đã chứa 041–051. Đợt 052–061 sửa 8 tệp và tạo 2 ADR. Trong lúc cập nhật đã quan sát commit `8dcd08d` chứa 7 tệp (052–057 và 061). Tại mốc kiểm tra này, PROGRESS, BACKLOG và HANDOFF còn thay đổi local. Kiểm tra lại Git khi mở phiên. Chưa xác minh trực tiếp GitHub.
 
 ## Đã có gì
 
@@ -32,26 +32,26 @@ Khi nhận `Context Resume`, kiểm tra checkout rồi tiếp tục [câu 2 về
 ## Thiết kế cần giữ
 
 - **Core 0** sở hữu OLED menu 128 × 64 riêng, nhận nút qua PIO + DMA, dựng và truyền Full Frame liên tục với mục tiêu 30 FPS kể cả khi Core 1 bận. Ý tưởng bàn giao OLED cho Task1 trong [tài liệu lịch sử](../PROJECT_CONTEXT.md) đã được thay thế.
-- **Menu** theo [ADR-0004](decisions/ADR-0004.md). H1 cho task đang chạy, H2 dành cho thông tin hệ thống sau này, Body cho mục đang xem, Footer một dòng. Icon vuông 40 × 40 viền bốn góc. Text English tĩnh, giới hạn 10 / 3 × 13 / 20 ký tự. Thông số menu dùng `// Hằng/Biến`.
+- **Menu** theo [ADR-0004](decisions/ADR-0004.md). H1 cho task đang chạy, H2 dành cho thông tin hệ thống sau này, Body cho mục đang xem, Footer một dòng. Icon vuông 40 × 40 viền bốn góc. Text English tĩnh, giới hạn 10 / 3 × 13 / 20 ký tự (Footer chia 12/8 theo [ADR-0009](decisions/ADR-0009.md)). Thông số menu dùng `// Hằng/Biến`.
 - **Input** bỏ qua dưới 100 ms, xử lý nhấn ngắn khi nhả từ 100 đến hết 3.000 ms, nhấn giữ khi trên 3.000 ms. A/C trái/phải, giữ tự cuộn 300 ms/mục. A+C đồng thời ít nhất 100 ms chọn Sleeping.
 - **B** ngắn chạy mục chọn khi rảnh, yêu cầu hủy an toàn tại đúng task đang chạy, nháy `!` ba lần trên H1 khi chọn mục khác lúc bận. B giữ yêu cầu ép dừng task đang chạy ở mọi vị trí. A/C hợp lệ khi B còn chờ phải hủy thao tác B và điều hướng, tránh lệnh muộn. Xem [quyết định Input](decisions/ADR-0002.md#input-và-điều-hướng).
 - **Core 1** chạy một task mỗi lượt, cung cấp Runtime Data. [ADR-0005](decisions/ADR-0005.md) cho phép ép hủy dù có thể hỏng dữ liệu. Vẫn phải xác minh tài nguyên sẵn sàng trước lượt mới. Phân công theo [ADR-0008](decisions/ADR-0008.md), chi tiết phục hồi còn mở.
 
 ## Điểm dừng
 
+### Câu 50 · Bộ đếm Task0
+
+Kn45nb yêu cầu Task0 chạy trên Core 1, xuất dãy số tăng dần và lặp khi chạm ngưỡng. Mọi mã thử ở Task0. Kn45nb tự chọn cách kiểm thử. Hỏi cách dùng F1/F2, số đầu, ngưỡng, bước tăng và chu kỳ. Chưa chọn phương án nào ở câu 50. Tiếp tục thảo luận, chưa viết C.
+
+Sau khi chốt câu 50, trình cập nhật phần còn thiếu của 41–50 theo [lịch mỗi 10 câu](conventions/WORKFLOW.md#cập-nhật-sau-mỗi-10-câu-thảo-luận). Xem [tiến độ theo đợt](management/PROGRESS.md) và [thứ tự kiểm thử](verification/CORE0.md#menu-và-task0). Ưu tiên Menu 30 FPS. Giới hạn 50% CPU Core 0 là tạm chốt, chưa đo.
+
 ### Tiếp tục Emergency Recovery
 
-**Câu 2 đang chờ Kn45nb chọn** giữa dùng lại Normal Stack và dành riêng Emergency Stack. Mở [phân tích Stack](architecture/SYSTEM.md#stack-và-recovery-context) và [Backlog](management/BACKLOG.md#emergency-stack). 4 KiB chỉ là ví dụ. Sau đó bàn việc trở lại scheduler và quyền của hàm phục hồi.
-
-Giữ 1B để Core 0 có thể mở rộng tính năng. Core 0 chỉ reset và khởi chạy lại Core 1 trong quy trình thu hồi. Core 1 chịu trách nhiệm thu hồi và chạy hàm riêng của task (FS2) trước khi đánh giá chạy tiếp. Chưa kiểm chứng có thể vào được hàm này khi còn DMA, spinlock hoặc FIFO bị kẹt. Tiếp tục ở mức thiết kế.
+Giữ [ADR-0008](decisions/ADR-0008.md) với Stack riêng và reset Core 1 lần hai. Không mở lại câu 2–9. Còn phải xác minh đường khởi động, cô lập tài nguyên, điều kiện chạy tiếp và trường hợp lỗi theo [Backlog](management/BACKLOG.md#emergency-stack).
 
 ### Tiếp tục UX/UI Core 0
 
-Quay lại sau khi thảo luận phục hồi. [H1](decisions/ADR-0007.md) dùng Short Name do task khai báo, Busy ba lần trong 600 ms, Force Stop ưu tiên trên Stop Fault và giữ 100% khi chờ kết quả. Còn mở các case C03/C04, D06/D07 và ưu tiên Footer.
-
-Giữ [chuyển mục 200 ms](decisions/ADR-0006.md), viền cố định và [Press Animation 167 ms](decisions/ADR-0007.md) thay đảo màu. [TaskTemplate](modules/INDEX.md#tasktemplate) chỉ làm mẫu, Task0 chạy như task thường. Tiếp tục Q&A, chưa viết C.
-
-Còn mở phản hồi Core 1, xung đột B với A/C ở ngưỡng giữ, tràn DMA, Sleeping và cách phục hồi khi ép hủy. Xem [luồng hai core](architecture/SYSTEM.md) và [kế hoạch thử](verification/CORE0.md).
+Áp dụng [animation](decisions/ADR-0006.md), [H1](decisions/ADR-0007.md), [Footer và lỗi](decisions/ADR-0009.md), [Heartbeat](decisions/ADR-0010.md) và [ACK/NACK](architecture/SYSTEM.md#start-và-phản-hồi). Sau Task0, rà các ca C03/C04, D06/D07, nút chồng ngưỡng, PIO/DMA, font và Sleeping trong [Backlog](management/BACKLOG.md). Tổng hợp thiết kế để duyệt trước khi viết firmware.
 
 ### Đồng bộ tài liệu
 

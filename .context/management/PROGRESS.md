@@ -1,19 +1,33 @@
 ---
 id: CTX-MGMT-PROGRESS-001
 title: "RBP_PicoW — Progress & Verification"
-version: "2.4.0"
+version: "2.5.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Management
-updated_at: "2026-12-28T22:55:21+07:00"
+updated_at: "2026-12-29T05:30:57+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # Tiến độ và kiểm chứng
 
 Bước 5 của [Extended Core](../INDEX.md#extended-core). Sau khi đọc, mở [HANDOFF](../HANDOFF.md) và đối chiếu mốc bàn giao với Git. [Bản tiến độ ngày 13/12](../PROGRESS.md) còn ở đường dẫn cũ để bảo toàn lịch sử và liên kết ban đầu.
+
+## Phiên 29/12/2026 · KN45N-B550-ARP
+
+Đầu phiên, nhánh `Menu-task-🤯` sạch tại `cde01ee`. Commit này đã ghi 11 tài liệu 041–051. Không có thay đổi ở `main.c`, `.mod/`, `.lib/` và `CMakeLists.txt` so với `0221dba`. Chưa xác minh trực tiếp GitHub. Duyệt 052–061 chỉ áp dụng cho 10 tệp Context local. Chưa sửa firmware, build, nạp hoặc đo trên bo.
+
+| Đợt | Kết quả thiết kế | Nguồn chính |
+| --- | --- | --- |
+| 01–10 | Giữ 1B, FS2. Chọn Stack riêng, reset lần hai, giới hạn quyền phục hồi và phân cấp lỗi. | [ADR-0008](../decisions/ADR-0008.md), [ADR-0009](../decisions/ADR-0009.md) |
+| 11–20 | H1 báo 3 giây, Footer cố định 12/8 theo 14D thay 14C, Core 0 giữ lỗi module. | [ADR-0009](../decisions/ADR-0009.md) |
+| 21–30 | Hai vùng SRAM, MPU, Sequence Counter theo nhóm, lỗi theo module và hai Heartbeat. | [Giao tiếp](../architecture/SYSTEM.md#hai-vùng-giao-tiếp), [ADR-0010](../decisions/ADR-0010.md) |
+| 31–40 | IRQ timeout 200 ms, chỉ cảnh báo, IDLE ngưng giám sát. Start hết hạn sau 50 ms nếu chưa nhận. | [ADR-0010](../decisions/ADR-0010.md) |
+| 41–49 | ACK trước khi chạy, NACK có lý do, IPC 1 ms. Menu 30 FPS, 45F tạm chốt, kiểm thử từng bước bằng Task0 theo yêu cầu. | [Start](../architecture/SYSTEM.md#start-và-phản-hồi), [Menu và Task0](../verification/CORE0.md#menu-và-task0) |
+
+Đã ghi đến câu 49. Câu 50 chưa chốt. Khi hoàn tất, trình cập nhật mốc 41–50 theo [quy trình](../conventions/WORKFLOW.md#cập-nhật-sau-mỗi-10-câu-thảo-luận). Các mục bên dưới là lịch sử.
 
 ## Phiên 28/12/2026 · KN45N-RC14-UD
 
