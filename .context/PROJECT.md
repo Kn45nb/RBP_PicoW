@@ -1,13 +1,13 @@
 ---
 id: CTX-PROJECT-001
 title: "RBP_PicoW — Project Overview"
-version: "2.2.0"
+version: "2.3.0"
 status: Active
 owner: Kn45nb
 language: vi
-updated_at: "2026-12-26T22:04:59+07:00"
+updated_at: "2026-12-29T05:42:56+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # RBP_PicoW · Tổng quan dự án
@@ -52,7 +52,9 @@ Mỗi ảnh đơn sắc gồm 8 trang, tổng cộng 1.024 byte dữ liệu pixe
 | --- | --- |
 | Core 0 | Khởi động vào menu, sở hữu OLED riêng và tiếp tục nhận nút khi Core 1 bận. PIO + DMA lấy mẫu A/B/C. Dựng và truyền Full Frame liên tục ở mục tiêu 30 FPS. |
 | Điều hướng | A/C đi trái/phải theo vòng tròn, giữ để cuộn 300 ms/mục. B chọn hoặc yêu cầu dừng. A+C cùng giữ đủ 100 ms chọn Sleeping. Xem [điều kiện và ngưỡng chính xác](decisions/ADR-0002.md#input-và-điều-hướng). |
-| Giao diện | [Split Layout](decisions/ADR-0004.md) dùng text tĩnh. [Chuyển mục](decisions/ADR-0006.md) 200 ms chỉ di chuyển icon. [Press Animation](decisions/ADR-0007.md) 167 ms thay đảo màu. H1 báo trạng thái và Busy. |
+| Giao diện | [Split Layout](decisions/ADR-0004.md) dùng text tĩnh. [Chuyển mục](decisions/ADR-0006.md) 200 ms chỉ di chuyển icon. [Press Animation](decisions/ADR-0007.md) 167 ms thay đảo màu. H1 báo trạng thái, Busy và lỗi tổng quát. [Footer](decisions/ADR-0009.md#h1-và-footer) chia cố định 12 ký tự dữ liệu và 8 ký tự lỗi. |
+| Giao tiếp | [Hai vùng nhớ](architecture/SYSTEM.md#hai-vùng-giao-tiếp) tách quyền ghi. Core 0 kiểm tra mỗi 1 ms. Core 1 công bố ACK trước khi chạy. [Hai Heartbeat](decisions/ADR-0010.md) chỉ cảnh báo khi quá hạn. |
+| Force Stop | [Core 1 phục hồi](decisions/ADR-0008.md) trên Stack riêng. Sau khi thành công và chờ an toàn, Core 0 reset Core 1 lần hai để trở về Normal Stack. |
 | Core 1 | Viết mới nội dung task và cách gọi. Chỉ nhận task tiếp theo khi lượt trước đã kết thúc và trả tài nguyên an toàn. Mỗi task chịu trách nhiệm về quy trình dừng của mình. |
 
 Quyền sở hữu OLED riêng của Core 0 thay thế ý tưởng bàn giao màn menu cho Task1 trong [tài liệu lịch sử](../PROJECT_CONTEXT.md). Task1 dùng một màn khác là ví dụ. Xem [quyết định thiết kế](decisions/INDEX.md#đã-xác-nhận).
@@ -60,8 +62,8 @@ Quyền sở hữu OLED riêng của Core 0 thay thế ý tưởng bàn giao mà
 ### Giới hạn và vấn đề đang thảo luận
 
 - **Giao tiếp liên core.** API hiện tại chưa cung cấp đầy đủ trạng thái cho menu hoặc lệnh ép dừng riêng. Cần phân biệt gửi yêu cầu dừng với xác nhận đã dừng, tránh hủy nhầm lượt chạy.
-- **Input và hiển thị.** Lịch 30 FPS tương ứng khoảng 33,33 ms/khung. Cần đo trên Pico khi triển khai. Tần số PIO, kích thước vòng đệm, cách xử lý tràn, phân bổ bus và đệm DMA cho menu vẫn là [đề xuất](decisions/INDEX.md#còn-ở-mức-đề-xuất).
-- **UX/UI và task.** [Runtime Data và ép hủy](decisions/ADR-0005.md) đã chốt yêu cầu, gồm rủi ro hỏng dữ liệu khi ép hủy. Còn mở ưu tiên H1 và Footer, API, phục hồi tài nguyên, Sleeping và nội dung Task1–3. Xem [Backlog](management/BACKLOG.md).
+- **Input và hiển thị.** Lịch 30 FPS tương ứng khoảng 33,33 ms/khung. Cần đo trên Pico khi triển khai. Tần số PIO, kích thước vòng đệm, cách xử lý tràn, phân bổ bus và kênh DMA cho menu vẫn là [đề xuất](decisions/INDEX.md#còn-ở-mức-đề-xuất).
+- **UX/UI và task.** [Runtime Data và ép hủy](decisions/ADR-0005.md) đã chốt yêu cầu, gồm rủi ro hỏng dữ liệu khi ép hủy. Còn mở các trường hợp H1 đổi trạng thái, cách dùng F1/F2 cho bộ đếm Task0, API, xử lý khi phục hồi thất bại, Sleeping và nội dung Task1–3. Xem [Backlog](management/BACKLOG.md).
 - **Mở rộng.** Khi thêm module, xác định giao diện, chủ sở hữu tài nguyên, điểm dừng và cách kiểm thử. Đối chiếu [quy ước lập trình](conventions/CODING.md#module-api-và-dependency) và cập nhật nguồn, đường dẫn header, thư viện liên kết trong [CMakeLists.txt](../CMakeLists.txt) theo phạm vi đã duyệt.
 
 ## Công cụ và kiểm chứng

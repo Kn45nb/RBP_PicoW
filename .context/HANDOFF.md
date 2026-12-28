@@ -1,11 +1,11 @@
 ---
 id: CTX-HANDOFF-001
 title: "RBP_PicoW — Session Handoff"
-version: "2.5.0"
+version: "2.5.1"
 status: Active
 owner: Kn45nb
 language: vi
-updated_at: "2026-12-29T05:31:18+07:00"
+updated_at: "2026-12-29T05:42:56+07:00"
 updated_by: Codex
 device: "KN45N-B550-ARP"
 ---
@@ -18,7 +18,7 @@ Khi nhận `Context Resume`, kiểm tra checkout rồi tiếp tục [câu 50 v�
 
 1. Đọc [AGENTS](../AGENTS.md) → [INDEX](INDEX.md#extended-core) → [PROJECT](PROJECT.md) → [WORKFLOW](conventions/WORKFLOW.md) → [PROGRESS v2](management/PROGRESS.md) → HANDOFF. Sau đó tra [ánh xạ nguồn](INDEX.md#ánh-xạ-khi-chuyển-đổi) nếu gặp đường dẫn cũ.
 2. Xác định gốc dự án và [Device](devices/INDEX.md#nhận-diện-khi-chuyển-máy). Máy ghi bàn giao là `KN45N-B550-ARP`, chưa có hồ sơ riêng. Bí danh `Device-L` chưa được xác nhận. Chỉ thao tác trong checkout, ưu tiên đường dẫn tương đối.
-3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 29/12/2026, nhánh `Menu-task-🤯` tại `cde01ee` đã chứa 041–051. Đợt 052–061 sửa 8 tệp và tạo 2 ADR. Trong lúc cập nhật đã quan sát commit `8dcd08d` chứa 7 tệp (052–057 và 061). Tại mốc kiểm tra này, PROGRESS, BACKLOG và HANDOFF còn thay đổi local. Kiểm tra lại Git khi mở phiên. Chưa xác minh trực tiếp GitHub.
+3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 29/12/2026, nhánh `Menu-task-🤯` tại `cde01ee` đã chứa 041–051. Đợt 052–061 sửa 8 tệp và tạo 2 ADR. Đã đối chiếu đủ 10 tệp trong hai commit local. `8dcd08d` chứa 052–057 và 061, `6e0363f` chứa 058–060 (PROGRESS, BACKLOG và HANDOFF). Checkout sạch tại `6e0363f` trước lần rà soát này. Khi mở phiên, kiểm tra riêng các thay đổi sau mốc đó. Chưa xác minh trực tiếp GitHub.
 
 ## Đã có gì
 
@@ -41,7 +41,7 @@ Khi nhận `Context Resume`, kiểm tra checkout rồi tiếp tục [câu 50 v�
 
 ### Câu 50 · Bộ đếm Task0
 
-Kn45nb yêu cầu Task0 chạy trên Core 1, xuất dãy số tăng dần và lặp khi chạm ngưỡng. Mọi mã thử ở Task0. Kn45nb tự chọn cách kiểm thử. Hỏi cách dùng F1/F2, số đầu, ngưỡng, bước tăng và chu kỳ. Chưa chọn phương án nào ở câu 50. Tiếp tục thảo luận, chưa viết C.
+Kn45nb yêu cầu Task0 chạy trên Core 1, xuất dãy số tăng dần và lặp khi chạm ngưỡng. Mọi mã thử ở Task0. Kn45nb tự chọn cách kiểm thử. Tiếp tục từ [các lựa chọn và thông số đề xuất của câu 50](management/BACKLOG.md#câu-50--task0). Kn45nb chưa chọn phương án hoặc xác nhận thông số. Tiếp tục thảo luận, chưa viết C.
 
 Sau khi chốt câu 50, trình cập nhật phần còn thiếu của 41–50 theo [lịch mỗi 10 câu](conventions/WORKFLOW.md#cập-nhật-sau-mỗi-10-câu-thảo-luận). Xem [tiến độ theo đợt](management/PROGRESS.md) và [thứ tự kiểm thử](verification/CORE0.md#menu-và-task0). Ưu tiên Menu 30 FPS. Giới hạn 50% CPU Core 0 là tạm chốt, chưa đo.
 

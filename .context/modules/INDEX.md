@@ -1,14 +1,14 @@
 ---
 id: CTX-MOD-INDEX-001
 title: "Giao diện các module hiện có"
-version: "2.3.0"
+version: "2.4.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Modules
-updated_at: "2026-12-28T22:55:21+07:00"
+updated_at: "2026-12-29T05:42:56+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # Giao diện các module hiện có
@@ -44,11 +44,11 @@ Kế hoạch ngày 24/12/2026, chưa tạo mã. Kn45nb muốn có task mẫu đ�
 ### Phạm vi đợt đầu ngày 26/12/2026
 
 - C1: TaskTemplate chỉ làm mẫu để nhân bản, không đăng ký vào menu và không chạy trên Core 1. Mẫu dự kiến minh họa [cấu hình icon](../decisions/ADR-0006.md), text, Runtime Data và cách dừng.
-- Task0 (Demo) xuất hiện trong menu và chạy như task thông thường trên Core 1 để kiểm thử các tính năng, gồm [phản hồi H1](../decisions/ADR-0007.md). Logic demo và bitmap sẽ thiết kế sau.
+- Task0 (Demo) xuất hiện trong menu và chạy như task thông thường trên Core 1 để kiểm thử các tính năng, gồm [phản hồi H1](../decisions/ADR-0007.md). Bitmap còn mở. Theo [câu 48–49](../verification/CORE0.md#menu-và-task0), đặt toàn bộ mã thử trong Task0. Xuất dãy số tăng dần, lặp khi chạm ngưỡng qua Footer. Kn45nb tự chọn cách đánh giá. [Câu 50](../management/BACKLOG.md#câu-50--task0) còn mở về F1/F2 và thông số bộ đếm.
 - Chỉ dự kiến tạo hai module trên ở đợt đầu. Chưa tạo mã hoặc quyết định cách xử lý Task1 và Task2 hiện hữu.
 
 ## Emergency Recovery
 
 Theo [ADR-0008](../decisions/ADR-0008.md), FS2 yêu cầu mỗi task có một tệp C riêng cho hàm xử lý hậu quả. Core 1 sau khi khởi tạo lại thực thi hàm do task bị ép hủy khai báo. Phải xét cả khởi tạo dở, dừng dở và tài nguyên chưa được trả. Tách hàm này khỏi quy trình dừng thông thường của lượt cũ.
 
-Tên dự kiến là `.mod/TaskTemplate/task_template_emergency.c` và `.mod/Task0/task0_emergency.c`. Chưa tạo các tệp này. Vị trí điều phối chung, chữ ký hàm, quyền cấp phát, dạng [Recovery Context](../architecture/SYSTEM.md#stack-và-recovery-context) và kết quả trả về chưa chốt.
+Tên dự kiến là `.mod/TaskTemplate/task_template_emergency.c` và `.mod/Task0/task0_emergency.c`. Chưa tạo các tệp này. Theo 4A, hàm chỉ dừng DMA/PIO, trả tài nguyên, reset ngoại vi thuộc task, kiểm tra và báo kết quả. Không cấp phát động hoặc khôi phục dữ liệu. Vị trí điều phối chung, chữ ký hàm, dạng [Recovery Context](../architecture/SYSTEM.md#stack-và-recovery-context) và kết quả trả về chưa chốt.

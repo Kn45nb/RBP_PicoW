@@ -1,13 +1,13 @@
 ---
 id: CTX-INDEX-001
 title: "Shared Project Context Index — RBP_PicoW"
-version: "2.5.0"
+version: "2.6.0"
 status: Active
 owner: Kn45nb
 language: vi
-updated_at: "2026-12-28T22:55:38+07:00"
+updated_at: "2026-12-29T05:42:56+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # Bản đồ ngữ cảnh RBP_PicoW
@@ -59,7 +59,9 @@ Sau Extended Core, đọc các mục ở cả hai cột của từng hàng liên
 | Đổi máy | [Nhận diện máy](devices/INDEX.md#nhận-diện-khi-chuyển-máy) → [Gốc dự án](governance/ACCESS_POLICY.md#gốc-dự-án-và-chuyển-máy) | [Thời hạn quyền](governance/PERMISSIONS.md#thời-hạn-và-chuyển-máy) và [việc cần xác minh](management/BACKLOG.md#đồng-bộ-và-thiết-bị) |
 | Xem kiến trúc hoặc thêm module | [Firmware tại mốc đối chiếu](PROJECT.md#firmware-tại-mốc-đối-chiếu) → [Đích phát triển](PROJECT.md#đích-phát-triển) | [Nguyên tắc kỹ thuật](../AGENTS.md#nguyên-tắc-kỹ-thuật), mã module và [CMakeLists.txt](../CMakeLists.txt) |
 | Thảo luận UX/UI | [Bố cục và text](decisions/ADR-0004.md) → [Animation](decisions/ADR-0006.md) → [H1 và xác nhận](decisions/ADR-0007.md) | [Việc tiếp theo](management/BACKLOG.md#tiếp-tục-ngay--thảo-luận-uxui-core-0) · [Kiểm thử](verification/CORE0.md#animation-và-h1-ngày-26122026) |
-| Task0 và TaskTemplate | [Phạm vi đợt đầu](modules/INDEX.md#tasktemplate) | [Runtime Data và ép hủy](decisions/ADR-0005.md) |
+| Task0 và TaskTemplate | [Phạm vi đợt đầu](modules/INDEX.md#tasktemplate) → [Kiểm thử Menu và Task0](verification/CORE0.md#menu-và-task0) | [Runtime Data và ép hủy](decisions/ADR-0005.md) · [Câu 50](management/BACKLOG.md#câu-50--task0) |
+| Footer và lỗi module | [H1 và Footer](decisions/ADR-0009.md#h1-và-footer) | [Vòng đời lỗi](decisions/ADR-0009.md#vòng-đời-lỗi) |
+| Giao tiếp, Heartbeat và Start | [Hai vùng giao tiếp](architecture/SYSTEM.md#hai-vùng-giao-tiếp) → [Start và phản hồi](architecture/SYSTEM.md#start-và-phản-hồi) | [Heartbeat và timeout](decisions/ADR-0010.md) |
 | Force Stop và Emergency Recovery | [Phân công](decisions/ADR-0008.md) → [Stack và Recovery Context](architecture/SYSTEM.md#stack-và-recovery-context) → [Câu hỏi tiếp theo](management/BACKLOG.md#emergency-stack) | [Hàm riêng của task](modules/INDEX.md#emergency-recovery) · [H1](decisions/ADR-0007.md#ưu-tiên-hiển-thị) · [Ma trận kiểm thử](verification/CORE0.md#force-stop-và-restart) |
 | Xử lý nút, chạy và dừng task | [Input và điều hướng](decisions/ADR-0002.md#input-và-điều-hướng) | [Cần làm rõ trước triển khai](management/BACKLOG.md#cần-làm-rõ-trước-triển-khai), [main.c](../main.c) và [task.c](../.mod/Task/task.c) |
 | Viết hoặc sửa C | [Quy ước C đầy đủ](conventions/CODING.md#quy-ước-trình-bày-c-của-kn45nb) → [Ngoại lệ RBP_PicoW](conventions/CODING.md#áp-dụng-cho-rbp_picow) | [Quy định riêng](../AGENTS.md#quy-định-riêng-của-rbp_picow) và [kiểm chứng thay đổi](conventions/CODING.md#kiểm-chứng-thay-đổi) |

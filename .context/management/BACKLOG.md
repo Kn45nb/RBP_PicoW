@@ -1,12 +1,12 @@
 ---
 id: CTX-MGMT-BACKLOG-001
 title: "Việc còn lại và câu hỏi cần chốt"
-version: "2.4.0"
+version: "2.5.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Management
-updated_at: "2026-12-29T05:30:57+07:00"
+updated_at: "2026-12-29T05:42:56+07:00"
 updated_by: Codex
 device: "KN45N-B550-ARP"
 ---
@@ -19,13 +19,25 @@ Nguồn kế nhiệm [TODO ngày 13/12](../TODO.md). Khi cập nhật TODO, ghi 
 
 - [x] Hoàn thành sáu bước Extended Core và phân tách tài liệu theo [INDEX](../INDEX.md). Giữ đường dẫn lịch sử để đối chiếu.
 - [x] Xác nhận Context v2 trong commit local `0221dba`.
-- [ ] Khi được duyệt, xác minh đồng bộ trên GitHub và mở đủ sáu bước tại checkout khác.
+- [x] Đối chiếu local đợt 052–061 tại `6e0363f`, đủ 10 tệp theo [tiến độ](PROGRESS.md).
+- [ ] Khi được duyệt, xác minh trực tiếp nhánh trên GitHub và mở đủ sáu bước tại checkout khác.
 
 ## Câu 50 · Task0
 
 - [x] Task0 xuất dãy số tăng dần, lặp lại khi chạm ngưỡng. Kn45nb tự chọn phương pháp kiểm thử theo [47B–49](../verification/CORE0.md#menu-và-task0).
 - [ ] Chốt cách dùng F1/F2, số bắt đầu, ngưỡng, có hiển thị ngưỡng trước khi lặp hay không, bước tăng và chu kỳ. Xác định cách giữ F2 cho lỗi khi cần.
 - [ ] Khi chốt câu 50, trình cập nhật mốc 41–50. Tiếp theo là 51–60.
+
+**Phương án đang thảo luận, chưa chốt**
+
+| Phương án | Cách hiển thị bộ đếm Task0 |
+| --- | --- |
+| 50A (đề xuất) | F1 đếm tăng, F2 giữ chức năng báo lỗi. |
+| 50B | F1 và F2 đếm tăng độc lập. |
+| 50C | F1 đếm tăng, F2 đếm giảm. |
+| 50D | Một bộ đếm dùng cả 20 ký tự. |
+
+Thông số đề xuất cho 50A là bắt đầu từ 0, ngưỡng 999.999, bước 1, chu kỳ 1 ms, hiển thị sáu chữ số có số 0 ở đầu (`000000`). Dự kiến cho phép chỉnh các giá trị và đánh dấu `//@Kn45nb#Nội dung`. Các phương án 50B–50D cần làm rõ cách xử lý lỗi vì chúng dùng vùng F2 của [Footer](../decisions/ADR-0009.md#h1-và-footer).
 
 ## Emergency Stack
 
