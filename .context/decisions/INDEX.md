@@ -1,19 +1,19 @@
 ---
 id: CTX-DEC-INDEX-001
 title: "Quyết định thiết kế"
-version: "2.2.0"
+version: "2.3.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Decisions
-updated_at: "2026-12-26T22:04:10+07:00"
+updated_at: "2026-12-28T22:54:28+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
 
 # Quyết định thiết kế
 
-Nguồn gồm Q&A ngày 24 và 26/12/2026 và [trao đổi đã ghi ngày 13/12/2026](../DECISIONS.md). Các ADR dưới đây ghi yêu cầu cho firmware mới. Đối chiếu [mã hiện hành](../architecture/SYSTEM.md) trước khi kết luận một chức năng đã chạy.
+Nguồn gồm Q&A ngày 24, 26 và 28/12/2026 và [trao đổi đã ghi ngày 13/12/2026](../DECISIONS.md). Các ADR dưới đây ghi yêu cầu cho firmware mới. Đối chiếu [mã hiện hành](../architecture/SYSTEM.md) trước khi kết luận một chức năng đã chạy.
 
 ## Đã xác nhận
 
@@ -23,9 +23,10 @@ Nguồn gồm Q&A ngày 24 và 26/12/2026 và [trao đổi đã ghi ngày 13/12/
 | [0002](ADR-0002.md) | Nút, ngưỡng thời gian và yêu cầu dừng | Đã chốt hành vi trong bảng |
 | [0003](ADR-0003.md) | Chính sách quyền đa Device | Áp dụng theo 003 + B |
 | [0004](ADR-0004.md) | Split Layout, icon, font và giới hạn text | Thay yêu cầu chữ chạy trong ADR-0001 |
-| [0005](ADR-0005.md) | Runtime Data, hủy an toàn và ép hủy | Bổ sung ADR-0002, cơ chế phục hồi còn mở |
+| [0005](ADR-0005.md) | Runtime Data, hủy an toàn và ép hủy | Bổ sung ADR-0002, phân công phục hồi theo ADR-0008 |
 | [0006](ADR-0006.md) | Animation icon và chuyển mục | Bổ sung ADR-0001 và ADR-0004 |
 | [0007](ADR-0007.md) | Press Animation và H1 | Thay đảo màu và vị trí Busy trong ADR-0001, ADR-0002 |
+| [0008](ADR-0008.md) | Force Stop và Emergency Recovery | Bổ sung ADR-0005. Đã chốt phân công, còn mở Stack và phục hồi lỗi |
 
 ## Đề xuất đã được thay thế
 

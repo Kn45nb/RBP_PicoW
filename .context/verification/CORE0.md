@@ -1,12 +1,12 @@
 ---
 id: CTX-VER-CORE0-001
 title: "Kế hoạch kiểm thử menu Core 0"
-version: "2.2.0"
+version: "2.3.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Verification
-updated_at: "2026-12-26T22:05:00+07:00"
+updated_at: "2026-12-28T22:55:21+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -59,7 +59,22 @@ Các ca dưới đây chưa chạy. Đối chiếu [ADR-0006](../decisions/ADR-0
 | AN-01 | Thử từng mode icon và chính sách quay lại mục khi Core 1 rảnh và bận. Viền bốn góc đứng yên, hình không lấn text. |
 | AN-02 | Chuyển mục cả hai chiều. Đo thời gian 200 ms, chỉ icon trượt và thu phóng, chữ đổi tại mốc 100 ms. Đổi hướng giữa chừng phải nhận ngay, không phát lại chuyển cảnh cũ. |
 | AN-03 | B ngắn chạy và hủy thường. Kiểm tra hiệu ứng 167 ms, 40 → 36 → 40 px quanh tâm, không đảo màu, không trì hoãn lệnh. A/C hợp lệ ngắt hiệu ứng ngay. |
-| H1-01 | Mô phỏng Starting, Running, Stopping, Stop Fault. Đối chiếu lần lượt ▶, vòng khuyết 1 vòng/giây, ■ và × kèm mã lỗi. Mã task phải đúng lượt. |
-| H1-02 | B ngắn ở mục khác khi bận. Đếm ba lần nháy ! trên H1, không nhấn icon hay đổi task. B giữ vượt ngưỡng vẫn yêu cầu ép hủy đúng lượt. Chưa dùng 600 ms hoặc ưu tiên H1 làm tiêu chí đạt. |
+| H1-01 | Mô phỏng Starting, Running, Stopping, Stop Fault. Đối chiếu lần lượt ▶, vòng khuyết 1 vòng/giây, ■ và × kèm mã lỗi. Dùng Short Name do task khai báo, kể cả khi khác ID, chẳng hạn DEMO cho Task0. |
+| H1-02 | B ngắn ở mục khác khi bận. Đếm ba lần nháy ! trên H1, không nhấn icon hay đổi task. B giữ vượt ngưỡng vẫn yêu cầu ép hủy đúng lượt. Kiểm tra 3 chu kỳ sáng/tắt 100 ms mỗi pha, tổng 600 ms, khi trạng thái không đổi. |
 
 Ghi riêng mốc lệnh, thời gian render và khung hoàn tất trên OLED. Đánh giá độ mượt khi ngắt chuyển cảnh. Chưa chốt dung sai thời gian.
+
+## Force Stop và restart
+
+Kế hoạch theo [ADR-0008](../decisions/ADR-0008.md), chưa chạy. Ưu tiên mô phỏng với dữ liệu thử. Ghi ID lượt, giai đoạn cuối, tài nguyên còn bận, trạng thái H1 và khả năng phản hồi menu. Các trường hợp chưa chốt chỉ ghi quan sát.
+
+| Case | Tình huống | Đối chiếu |
+| --- | --- | --- |
+| FS-01 | Ép hủy đúng lượt đang chạy | Core 0 reset và launch. Ghi riêng lúc Core 1 vào entry, gọi đúng hàm riêng và báo kết quả. Chỉ đánh giá chạy tiếp sau phục hồi. |
+| FS-02 | DMA cũ còn ghi, ngoại vi dùng chung với menu | So sánh hai phương án Stack trong mô phỏng. Kiểm tra vùng nhớ, IRQ và ảnh hưởng lên menu trước khi cho phép tái sử dụng. |
+| FS-03 | Reset lúc giữ spinlock hoặc thiếu phản hồi FIFO | Xác định kẹt trước hay sau entry và tác động lên Core 0. Chưa có cơ chế timeout được chọn. |
+| FS-04 | Recovery Context dở, sai ID lượt hoặc tài nguyên mới nhận một phần | Kiểm tra nguy cơ gọi nhầm hàm, thu hồi nhầm hoặc trả tài nguyên hai lần. |
+| C03/C04 | Fault hoặc Stopping khi giữ B | Khi Force Stop còn hiệu lực, H1 ưu tiên tiến trình trên Stop Fault. Chưa chốt điều kiện hủy thao tác B. |
+| D01–D03 | Vượt 3.000 ms, giữ tiếp rồi nhả | Một lệnh cho lượt mục tiêu. H1 giữ 100% sau khi gửi trong lúc chờ kết quả. |
+| D04–D07 | Thành công, thất bại, mất phản hồi hoặc nhấn B lại | Phân biệt kết quả với tình trạng tài nguyên. Kiểm tra nguy cơ che lỗi và lặp lệnh. Chờ chốt timeout và chuyển trạng thái. |
+| D08 | Gián đoạn ghi dữ liệu thử | Đánh giá riêng mất dữ liệu và khả năng tái sử dụng tài nguyên. |

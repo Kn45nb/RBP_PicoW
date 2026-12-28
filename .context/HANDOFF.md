@@ -1,24 +1,24 @@
 ---
 id: CTX-HANDOFF-001
 title: "RBP_PicoW — Session Handoff"
-version: "2.3.0"
+version: "2.4.0"
 status: Active
 owner: Kn45nb
 language: vi
-updated_at: "2026-12-26T22:05:00+07:00"
+updated_at: "2026-12-28T22:55:38+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
 
 # Bàn giao cho phiên tiếp theo
 
-**Kiến trúc Shared Project Context v2 đã hoàn tất ở local.** Khi nhận `Context Resume`, kiểm tra checkout rồi trở lại [thảo luận UX/UI menu Core 0](#điểm-dừng) theo yêu cầu mới nhất của Kn45nb.
+Khi nhận `Context Resume`, kiểm tra checkout rồi tiếp tục [câu 2 về Stack](#điểm-dừng). UX/UI đang tạm dừng.
 
 ## Mở checkout
 
 1. Đọc [AGENTS](../AGENTS.md) → [INDEX](INDEX.md#extended-core) → [PROJECT](PROJECT.md) → [WORKFLOW](conventions/WORKFLOW.md) → [PROGRESS v2](management/PROGRESS.md) → HANDOFF. Sau đó tra [ánh xạ nguồn](INDEX.md#ánh-xạ-khi-chuyển-đổi) nếu gặp đường dẫn cũ.
 2. Xác định gốc dự án và [Device](devices/INDEX.md#nhận-diện-khi-chuyển-máy). Máy ghi bàn giao là `KN45N-RC14-UD`. Bí danh `Device-L` chưa được xác nhận. Chỉ thao tác trong checkout, ưu tiên đường dẫn tương đối.
-3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 26/12/2026, nhánh `Menu-task-🤯` tại `9098908` đã chứa đợt 015–027. Đợt 028–040 mới lưu local, chưa commit lúc bàn giao. Chưa xác minh GitHub hoặc máy khác.
+3. Kiểm tra `git status --short --branch --untracked-files=all`, `git log -1 --oneline` và diff. Ngày 28/12/2026, nhánh `Menu-task-🤯` tại `48d1cda` đã chứa 028–040. Đợt 041–051 lưu local, chưa commit tại lúc bàn giao. Chưa xác minh GitHub hoặc máy khác.
 
 ## Đã có gì
 
@@ -35,13 +35,19 @@ device: "KN45N-RC14-UD"
 - **Menu** theo [ADR-0004](decisions/ADR-0004.md). H1 cho task đang chạy, H2 dành cho thông tin hệ thống sau này, Body cho mục đang xem, Footer một dòng. Icon vuông 40 × 40 viền bốn góc. Text English tĩnh, giới hạn 10 / 3 × 13 / 20 ký tự. Thông số menu dùng `// Hằng/Biến`.
 - **Input** bỏ qua dưới 100 ms, xử lý nhấn ngắn khi nhả từ 100 đến hết 3.000 ms, nhấn giữ khi trên 3.000 ms. A/C trái/phải, giữ tự cuộn 300 ms/mục. A+C đồng thời ít nhất 100 ms chọn Sleeping.
 - **B** ngắn chạy mục chọn khi rảnh, yêu cầu hủy an toàn tại đúng task đang chạy, nháy `!` ba lần trên H1 khi chọn mục khác lúc bận. B giữ yêu cầu ép dừng task đang chạy ở mọi vị trí. A/C hợp lệ khi B còn chờ phải hủy thao tác B và điều hướng, tránh lệnh muộn. Xem [quyết định Input](decisions/ADR-0002.md#input-và-điều-hướng).
-- **Core 1** chạy một task mỗi lượt, cung cấp Runtime Data. [ADR-0005](decisions/ADR-0005.md) cho phép ép hủy dù có thể hỏng dữ liệu. Vẫn phải xác minh tài nguyên sẵn sàng trước lượt mới. Cơ chế phục hồi chưa chốt.
+- **Core 1** chạy một task mỗi lượt, cung cấp Runtime Data. [ADR-0005](decisions/ADR-0005.md) cho phép ép hủy dù có thể hỏng dữ liệu. Vẫn phải xác minh tài nguyên sẵn sàng trước lượt mới. Phân công theo [ADR-0008](decisions/ADR-0008.md), chi tiết phục hồi còn mở.
 
 ## Điểm dừng
 
+### Tiếp tục Emergency Recovery
+
+**Câu 2 đang chờ Kn45nb chọn** giữa dùng lại Normal Stack và dành riêng Emergency Stack. Mở [phân tích Stack](architecture/SYSTEM.md#stack-và-recovery-context) và [Backlog](management/BACKLOG.md#emergency-stack). 4 KiB chỉ là ví dụ. Sau đó bàn việc trở lại scheduler và quyền của hàm phục hồi.
+
+Giữ 1B để Core 0 có thể mở rộng tính năng. Core 0 chỉ reset và khởi chạy lại Core 1 trong quy trình thu hồi. Core 1 chịu trách nhiệm thu hồi và chạy hàm riêng của task (FS2) trước khi đánh giá chạy tiếp. Chưa kiểm chứng có thể vào được hàm này khi còn DMA, spinlock hoặc FIFO bị kẹt. Tiếp tục ở mức thiết kế.
+
 ### Tiếp tục UX/UI Core 0
 
-Mở [việc tiếp theo](management/BACKLOG.md#tiếp-tục-ngay--thảo-luận-uxui-core-0). Hỏi về thời lượng Busy (đề xuất 600 ms) và [ưu tiên H1](decisions/ADR-0007.md#chưa-chốt), sau đó thảo luận Footer và Runtime Data. Giữ B trên 3.000 ms ép hủy từ mọi mục vẫn có hiệu lực.
+Quay lại sau khi thảo luận phục hồi. [H1](decisions/ADR-0007.md) dùng Short Name do task khai báo, Busy ba lần trong 600 ms, Force Stop ưu tiên trên Stop Fault và giữ 100% khi chờ kết quả. Còn mở các case C03/C04, D06/D07 và ưu tiên Footer.
 
 Giữ [chuyển mục 200 ms](decisions/ADR-0006.md), viền cố định và [Press Animation 167 ms](decisions/ADR-0007.md) thay đảo màu. [TaskTemplate](modules/INDEX.md#tasktemplate) chỉ làm mẫu, Task0 chạy như task thường. Tiếp tục Q&A, chưa viết C.
 

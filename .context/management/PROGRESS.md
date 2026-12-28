@@ -1,12 +1,12 @@
 ---
 id: CTX-MGMT-PROGRESS-001
 title: "RBP_PicoW — Progress & Verification"
-version: "2.3.0"
+version: "2.4.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Management
-updated_at: "2026-12-26T22:04:59+07:00"
+updated_at: "2026-12-28T22:55:21+07:00"
 updated_by: Codex
 device: "KN45N-RC14-UD"
 ---
@@ -14,6 +14,12 @@ device: "KN45N-RC14-UD"
 # Tiến độ và kiểm chứng
 
 Bước 5 của [Extended Core](../INDEX.md#extended-core). Sau khi đọc, mở [HANDOFF](../HANDOFF.md) và đối chiếu mốc bàn giao với Git. [Bản tiến độ ngày 13/12](../PROGRESS.md) còn ở đường dẫn cũ để bảo toàn lịch sử và liên kết ban đầu.
+
+## Phiên 28/12/2026 · KN45N-RC14-UD
+
+- Đầu phiên nhánh `Menu-task-🤯` sạch tại `48d1cda`. So với `9098908`, commit này ghi đúng 13 tài liệu 028–040. Chưa xác minh trực tiếp GitHub hoặc máy khác.
+- Cập nhật [H1](../decisions/ADR-0007.md) và tạm dừng UX/UI để thảo luận [Force Stop](../decisions/ADR-0008.md). Kn45nb chọn 1B để Core 0 có thể mở rộng tính năng. Chưa chọn Stack.
+- Đã đối chiếu mã SDK, scheduler và đường truyền DMA. Rủi ro khởi động lại là phân tích từ mã, chưa thử trên bo. Duyệt 041–051 chỉ lưu 11 tài liệu local. Chưa viết firmware, build, nạp hoặc chạy ca thử.
 
 ## Phiên 26/12/2026 · KN45N-RC14-UD
 
