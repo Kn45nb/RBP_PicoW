@@ -1,14 +1,14 @@
 ---
 id: CTX-ARCH-SYSTEM-001
 title: "Luồng xử lý trên hai core"
-version: "2.2.0"
+version: "2.3.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Architecture
-updated_at: "2026-12-28T22:55:21+07:00"
+updated_at: "2026-12-29T05:30:12+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # Luồng xử lý trên hai core
@@ -37,7 +37,7 @@ Xem [ADR về menu](../decisions/ADR-0001.md), [bảng hành vi nút](../decisio
 
 ## Luồng dự kiến của menu
 
-Core 1 cung cấp Runtime Data của lượt chạy → Core 0 nhận text → Footer hiển thị theo [giới hạn](../decisions/ADR-0004.md#giới-hạn-text). H1 nhận diện lượt đang chạy, Body theo mục đang xem. Cần chốt cơ chế chuyển dữ liệu nhất quán và tránh dùng kết quả của lượt trước.
+Core 1 cung cấp Runtime Data của lượt chạy → Core 0 nhận text → Footer hiển thị theo [phân vùng 12/8](../decisions/ADR-0009.md#h1-và-footer). H1 nhận diện lượt đang chạy, Body theo mục đang xem. Kiểm tra Sequence Counter và Run ID theo thiết kế bên dưới.
 
 Chiều ngược lại, Core 0 phân biệt hủy thường và ép hủy. [ADR-0005](../decisions/ADR-0005.md) tách yêu cầu buộc dừng khỏi xác nhận có thể tái sử dụng tài nguyên. API tại mốc đối chiếu chưa có các luồng mới này.
 
@@ -54,11 +54,24 @@ Hai điểm cần kiểm chứng trước khi triển khai 1B:
 
 Stack lưu ngữ cảnh gọi hàm, thanh ghi và biến cục bộ cần RAM. Khi launch, SDK thiết lập lại Stack Pointer. Nội dung SRAM cũ không phải bản ghi đáng tin cậy để tiếp tục task. Reset riêng Core 1 không bảo đảm DMA đã ngừng truy cập bộ nhớ.
 
-| Câu 2 đang mở | Lợi ích | Điều cần kiểm tra |
+Chọn Emergency Stack riêng theo [ADR-0008](../decisions/ADR-0008.md). Dự kiến dùng `multicore_launch_core1_with_stack()`. Sau khi Core 1 báo thành công và đứng chờ an toàn, Core 0 reset lần hai rồi launch trên Normal Stack. 4 KiB chỉ là ví dụ (1,52% của 264 KiB SRAM), chưa đo mức sử dụng hoặc xác minh ELF.
+
+Recovery Context tách khỏi Stack. Đối chiếu phạm vi task khai báo và tài nguyên thực nhận/trả. Dự kiến lưu Task ID, Run ID, tài nguyên và bước cuối. Còn phải xử lý cập nhật dở, khóa chưa trả, FIFO, IRQ và DMA trước khi tái sử dụng tài nguyên.
+
+## Hai vùng giao tiếp
+
+Theo [ADR-0009](../decisions/ADR-0009.md), mỗi vùng có một core ghi. Core còn lại chỉ đọc qua giao diện `const` và MPU. Phân nhóm dự kiến như sau.
+
+| Vùng | Chủ ghi | Nội dung |
 | --- | --- | --- |
-| A · Dùng lại Normal Stack | Tiết kiệm SRAM, dùng `multicore_launch_core1()` | Stack cũ bị ghi đè. DMA còn truy cập vùng này có thể làm hỏng hàm phục hồi. |
-| B · Dành riêng Emergency Stack | Có thể dùng `multicore_launch_core1_with_stack()` với vùng tĩnh dùng chung cho các lần phục hồi | Tốn SRAM, cần định cỡ và bảo đảm DMA không ghi vào vùng này. Không tự giải quyết khóa, Heap hoặc IRQ. |
+| A | Core 0 | Lệnh, Task ID, Run ID và tham số |
+| B | Core 1 | ACK/NACK riêng, trạng thái task, Runtime Data, lỗi từng module, kết quả recovery và hai Heartbeat độc lập |
 
-4 KiB là ví dụ cho B, khoảng 1,52% của 264 KiB SRAM. Chưa chọn phương án, chưa đo mức dùng Stack hay xác minh dung lượng còn trống trong ELF.
+Mỗi nhóm có Sequence Counter riêng. Dự kiến kiểm tra trước và sau khi sao chép, chỉ nhận cùng phiên bản hoàn chỉnh của đúng lượt. Bỏ qua bản ghi dở, không lặp chờ. Mỗi nhóm chỉ có một nguồn ghi, kể cả khi IRQ xen vào scheduler. Phải xác minh cách đồng bộ bộ nhớ, tràn bộ đếm, dữ liệu sau reset, ánh xạ SRAM và MPU trên từng core. MPU của CPU không ngăn DMA ghi nhầm vùng.
 
-Recovery Context là thông tin nhận diện lượt và tài nguyên cần phục hồi, tách khỏi Stack thực thi. Đề xuất lưu ID task, ID lượt, tài nguyên đã nhận và thao tác cuối trong vùng riêng, phát hiện bản ghi dở và tra hàm từ bảng cố định. Cần thiết kế cách xử lý khi thông tin này không còn tin cậy.
+## Start và phản hồi
+
+1. Core 0 gửi Start với Run ID và thông tin thời hạn, bật giám sát IRQ. Kiểm tra phản hồi mỗi 1 ms độc lập với Render. Thời hạn tiếp nhận mặc định 50 ms.
+2. Core 1 kiểm tra hiệu lực và điều kiện nhận. Khi từ chối, trả NACK kèm Run ID và nguyên nhân. Khi nhận, công bố xong ACK riêng cho Run ID trước mọi bước khởi tạo rồi chạy ngay. Trạng thái Running không được ghi đè ACK.
+3. Dùng ACK đúng lượt để theo dõi scheduler theo [ADR-0010](../decisions/ADR-0010.md). Không dùng bản hiển thị cũ để suy ra kết quả lệnh.
+4. Nếu lệnh chưa được nhận khi hết hạn, báo H1, lệnh hết hiệu lực và người dùng phải nhấn B lại. Phân biệt nhận muộn với nhận đúng hạn nhưng Core 0 đọc ACK muộn. Câu 40 chốt thứ tự phản hồi, chưa chốt xử lý cảnh báo khi đọc ACK muộn. Cần chống chạy trùng trước khi cho phép gửi lượt mới.

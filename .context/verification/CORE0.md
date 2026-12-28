@@ -1,19 +1,37 @@
 ---
 id: CTX-VER-CORE0-001
 title: "Kế hoạch kiểm thử menu Core 0"
-version: "2.3.0"
+version: "2.4.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Verification
-updated_at: "2026-12-28T22:55:21+07:00"
+updated_at: "2026-12-29T05:30:12+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # Kế hoạch kiểm thử menu Core 0
 
 **Chưa chạy.** Ca thử dự kiến cho [menu](../decisions/ADR-0001.md) và [Input](../decisions/ADR-0002.md). Chỉ triển khai khi có quyền tương ứng. Ghi kết quả vào [PROGRESS](../management/PROGRESS.md#bằng-chứng-và-giới-hạn-kiểm-chứng) kèm commit, Device, bản nạp, điều kiện, số lần thử, kết quả và sai lệch.
+
+## Menu và Task0
+
+Quyết định 44–49 ngày 29/12/2026. Đây là kế hoạch nghiệm thu, chưa có kết quả đo.
+
+- **44A.** Giữ lịch tuyệt đối 30 FPS. Khi trễ, bỏ khung đã lỡ, không chạy bù, không tự giảm hiệu ứng. Mỗi lần bỏ khung vẫn là sai lệch phải ghi nhận khi kiểm thử.
+- **45F tạm chốt.** Mục tiêu không bỏ khung trong bài thử tải đã thống nhất. Core 0 dùng tối đa 50% thời gian mỗi khung, còn ít nhất 50% dự phòng. Ở 30 FPS, ngân sách CPU khoảng 16,67 ms/khung. Nếu có hằng số tương ứng, ghi `//@Kn45nb#Giới hạn sử dụng CPU Core 0`. Đây là ngưỡng nghiệm thu, không cắt ngang công việc khi vượt ngưỡng.
+- **46A.** Chỉ đo hiệu năng khi phát triển/Debug. Loại mã đo khỏi Release. Kn45nb tự chọn phương pháp kiểm thử.
+- **47B.** Kiểm tra hiệu năng sau từng bước trước khi tích hợp bước kế. Thứ tự là OLED + DMA + Double Buffer → bố cục H1/H2/Body/Footer → font và icon → animation → Input PIO + DMA → điều hướng → giao tiếp liên core → Heartbeat và lỗi → Force Stop và Emergency Recovery.
+- **48C và yêu cầu thay cho lựa chọn câu 49.** Toàn bộ mã thử nằm trong Task0 chạy trên Core 1. Task0 xuất dãy số tăng dần, lặp lại khi chạm ngưỡng qua F1/F2. Core 0 chỉ dùng đường hiển thị Menu thông thường. Không thêm bộ đo FPS hay kịch bản tự kiểm thử vào Task0. Tốc độ tăng số không chứng minh số khung truyền hoàn tất.
+
+Câu 50 còn mở về cách dùng [F1/F2](../decisions/ADR-0009.md), số đầu, ngưỡng, bước và chu kỳ. Bước 1 có thể kiểm tra đường truyền độc lập. Bài thử đầu cuối với Task0 cần có Footer, chữ số và đường IPC. Chưa chốt cách bố trí phép thử này trong các bước tích hợp.
+
+### Cơ sở tính thời gian
+
+Theo [driver](../../.lib/SSD1308/ssd1308.c), một khung thường có 1.024 byte pixel, 42 byte lệnh và điều khiển, 17 byte địa chỉ. Với 9 xung/byte ở 400 kHz, 1.083 byte cần khoảng 24,37 ms trên bus, còn khoảng 8,97 ms trong 33,33 ms trước các chi phí khác. DMA truyền song song với CPU. Ước tính CPU 6 ms (18%) chỉ là ngân sách minh họa.
+
+Khi kiểm thử, phân biệt khung đã dựng, DMA ngừng đọc và I²C truyền xong. Đối chiếu lịch IPC 1 ms với mốc truyền khi chuyển mục, Core 1 bận hoặc đang phục hồi. Còn phải chốt tải, thời lượng và cách đo.
 
 ## Kiểm tra logic
 
@@ -45,7 +63,7 @@ Chưa chạy. Đối chiếu [bố cục](../decisions/ADR-0004.md) và [ép h�
 | --- | --- |
 | UI-01 | Chạy T1, xem T2. H1 có icon và mã T1, không có nhãn chữ hoặc số thứ tự menu. Body hiện T2, icon 40 × 40 chạm trái, hở trên dưới và viền bốn góc. Kiểm tra Title căn giữa, phân cách, mô tả căn trái. |
 | UI-02 | Thử Title 9/10/11, từng dòng mô tả 12/13/14 ký tự và dòng thứ tư, Runtime Data 19/20/21 ký tự. Tại giới hạn phải đọc đủ, không cuộn chữ, giữ kiểu viết hoa. Vượt giới hạn không được tràn bộ đệm hoặc lấn vùng bên cạnh. Chờ chốt cách báo lỗi. |
-| UI-03 | Đổi liên tục hai chuỗi khác độ dài, đổi lượt chạy và duyệt mục khác. Kiểm tra Footer một dòng, không ghép hai bản dữ liệu hay gán nhầm lượt. Chờ chốt ưu tiên nội dung và thời gian lưu. |
+| UI-03 | Đổi liên tục hai chuỗi khác độ dài, đổi lượt chạy và duyệt mục khác. Kiểm tra Footer một dòng, không ghép hai bản dữ liệu hay gán nhầm lượt. Đối chiếu F1/F2 theo ADR-0009 khi chạy và khi IDLE. |
 | UI-04 | Khi phát triển H2, kiểm tra luân phiên Pin, Wi-Fi, Bluetooth dạng icon và Time, không ghi đè H1. |
 | RUN-02 | So sánh B ngắn đúng mục với B giữ trên 3.000 ms ở mục khác. Chỉ ép hủy có hoạt ảnh tiến trình H1. Xác nhận không phát lệnh trùng khi nhả. |
 | RUN-03 | Mô phỏng task không chịu dừng, DMA còn bận hoặc ghi dở bằng dữ liệu thử. Xác minh yêu cầu buộc dừng đúng lượt, menu tiếp tục phản hồi và chặn lượt mới khi chưa xác nhận phục hồi. Chờ chốt phương pháp phục hồi trước khi thử trên bo. |
@@ -70,8 +88,8 @@ Kế hoạch theo [ADR-0008](../decisions/ADR-0008.md), chưa chạy. Ưu tiên 
 
 | Case | Tình huống | Đối chiếu |
 | --- | --- | --- |
-| FS-01 | Ép hủy đúng lượt đang chạy | Core 0 reset và launch. Ghi riêng lúc Core 1 vào entry, gọi đúng hàm riêng và báo kết quả. Chỉ đánh giá chạy tiếp sau phục hồi. |
-| FS-02 | DMA cũ còn ghi, ngoại vi dùng chung với menu | So sánh hai phương án Stack trong mô phỏng. Kiểm tra vùng nhớ, IRQ và ảnh hưởng lên menu trước khi cho phép tái sử dụng. |
+| FS-01 | Ép hủy đúng lượt đang chạy | Core 0 reset và launch. Ghi lúc Core 1 vào entry, gọi đúng hàm riêng, báo thành công, chờ an toàn và trở lại Normal Stack sau reset lần hai. Chỉ đánh giá chạy tiếp sau phục hồi. |
+| FS-02 | DMA cũ còn ghi, ngoại vi dùng chung với menu | Kiểm tra DMA không ghi vào Emergency Stack hoặc vùng menu. Kiểm tra vùng nhớ, IRQ và ảnh hưởng lên menu trước khi cho phép tái sử dụng. |
 | FS-03 | Reset lúc giữ spinlock hoặc thiếu phản hồi FIFO | Xác định kẹt trước hay sau entry và tác động lên Core 0. Chưa có cơ chế timeout được chọn. |
 | FS-04 | Recovery Context dở, sai ID lượt hoặc tài nguyên mới nhận một phần | Kiểm tra nguy cơ gọi nhầm hàm, thu hồi nhầm hoặc trả tài nguyên hai lần. |
 | C03/C04 | Fault hoặc Stopping khi giữ B | Khi Force Stop còn hiệu lực, H1 ưu tiên tiến trình trên Stop Fault. Chưa chốt điều kiện hủy thao tác B. |

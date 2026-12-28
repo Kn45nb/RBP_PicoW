@@ -1,14 +1,14 @@
 ---
 id: CTX-CONV-WORKFLOW-001
 title: "Project Workflow"
-version: "2.0.1"
+version: "2.1.0"
 status: Active
 owner: Kn45nb
 language: vi
 category: Conventions
-updated_at: "2026-12-16T20:52:14+07:00"
+updated_at: "2026-12-29T05:28:57+07:00"
 updated_by: Codex
-device: "KN45N-RC14-UD"
+device: "KN45N-B550-ARP"
 ---
 
 # Quy trình làm việc
@@ -31,6 +31,12 @@ device: "KN45N-RC14-UD"
 | “Ngoài lề”, “thảo luận trước” | Phân tích ở mức thiết kế, dùng bảng hoặc sơ đồ khi hữu ích | Đã trình phương án và câu hỏi cần chốt |
 | Thiết kế mới | Thảo luận → kết luận → viết code. Chờ xác nhận khi chuyển bước | Đã hoàn thành bước được duyệt |
 | Thực thi thay đổi | Xác định nhóm chức năng hoặc tệp được duyệt, thực hiện và kiểm chứng | Đã đối chiếu từng kết quả với tiêu chí hoàn thành |
+
+## Cập nhật sau mỗi 10 câu thảo luận
+
+Theo yêu cầu của Kn45nb ngày 29/12/2026, cứ hoàn tất 10 câu đánh số thì rà và trình cập nhật Context trước khi đi tiếp (01–10, 11–20, …, 41–50, 51–60). Giữ số câu qua các phiên. Lời giải thích hoặc sửa lựa chọn cùng câu không tăng bộ đếm. Dùng quyết định mới nhất, phân biệt lựa chọn tạm thời và điểm chưa chốt.
+
+Ở mỗi mốc, đối chiếu [tiến độ](../management/PROGRESS.md) với [bàn giao](../HANDOFF.md), bổ sung phần chưa lưu, đề xuất riêng từng tệp và ghi phần được duyệt theo [quy trình bàn giao](#hoàn-thành-và-bàn-giao). Ghi rõ câu cuối đã lưu, câu tiếp theo và phần chờ duyệt. Cập nhật sớm giữa đợt vẫn giữ mốc tròn tiếp theo. Lịch này không tự cấp quyền ghi hoặc đồng bộ Git.
 
 ## Phân tích và phê duyệt
 
